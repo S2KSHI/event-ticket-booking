@@ -80,3 +80,11 @@ test('events with booking records cannot be deleted', async () => {
   assert.equal(response.status,409);
   assert.match(response.body.error,/has bookings/);
 });
+
+test('event listing and search require a logged-in user', async () => {
+  const app = createApp({ query: async () => { throw new Error('database should not be queried'); } }, { jwtSecret: secret });
+  for (const path of ['/api/events', '/api/events/search?q=jazz', '/api/events/1']) {
+    const response = await request(app).get(path);
+    assert.equal(response.status, 401, path);
+  }
+});
