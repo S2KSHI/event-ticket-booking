@@ -30,6 +30,19 @@ const toLocalDateTime = value => {
   return date.toISOString().slice(0, 16);
 };
 
+/** Moon/sun button that switches between light and dark mode and remembers the choice. */
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+  const next = theme === 'dark' ? 'light' : 'dark';
+  return <button className="theme-switch" role="switch" aria-checked={theme === 'dark'} onClick={() => setTheme(next)} aria-label="Night mode" title={`Switch to ${next === 'dark' ? 'night' : 'day'} mode`}>
+    <span className="theme-icon day" aria-hidden="true">☀</span><span className="theme-icon night" aria-hidden="true">☾</span><span className="theme-knob" />
+  </button>;
+}
+
 function AuthDialog({ onAuth, onClose }) {
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
@@ -334,6 +347,7 @@ export default function App() {
     <nav className="nav">
       <a className="brand" href="#top"><span className="brand-mark">g.</span> gather<span className="brand-dot">.</span></a>
       <div className="nav-right">
+        <ThemeToggle />
         <a className="nav-link" href="#events">Events</a>
         <button className="nav-link" onClick={openBookings}>My tickets</button>
         {user?.role === 'admin' && <button className="nav-link" onClick={() => setAdminForm({ mode: 'create' })}>＋ Add event</button>}

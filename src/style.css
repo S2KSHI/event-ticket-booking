@@ -85,3 +85,45 @@ body{-webkit-font-smoothing:antialiased;background:radial-gradient(1200px 600px 
 @media(max-width:900px){.event-grid{gap:18px}.hero h1{letter-spacing:-2px}}
 @media(max-width:600px){.nav-right{gap:14px}.nav-link{font-size:14px}.event-card:hover{transform:none}.auth-card{border-radius:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== Dark mode (toggled with the moon/sun button; remembers the choice, defaults to the OS setting) ===== */
+html[data-theme="dark"]{color-scheme:dark;--ink:#f1efe6}
+html[data-theme="dark"] body,html[data-theme="dark"] #root{color:#e9e7de;background:radial-gradient(1100px 600px at 85% -10%,#3a2418 0,transparent 60%),radial-gradient(900px 500px at -10% 30%,#1f2618 0,transparent 55%),#121310}
+html[data-theme="dark"] .nav{background:rgba(18,19,16,.72);border-bottom-color:rgba(255,255,255,.07)}
+html[data-theme="dark"] .brand,html[data-theme="dark"] .hero-cta,html[data-theme="dark"] .total strong,html[data-theme="dark"] .empty h3,html[data-theme="dark"] .section-heading h2 em{color:#f1efe6}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] strong{color:#f1efe6}
+html[data-theme="dark"] .nav-link,html[data-theme="dark"] .user-name,html[data-theme="dark"] .hero-copy>p,html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .muted,html[data-theme="dark"] .venue,html[data-theme="dark"] .event-bottom small,html[data-theme="dark"] .empty,html[data-theme="dark"] .count-note,html[data-theme="dark"] .hero-caption,html[data-theme="dark"] .hero-index,html[data-theme="dark"] .hero-index span,html[data-theme="dark"] .range-filters label,html[data-theme="dark"] .total,html[data-theme="dark"] .switch,html[data-theme="dark"] .auth-card label,html[data-theme="dark"] .booking-row small,html[data-theme="dark"] footer a,html[data-theme="dark"] footer button,html[data-theme="dark"] footer>span,html[data-theme="dark"] .close{color:#a9aa9c}
+html[data-theme="dark"] .sun{background:#2c3520}
+html[data-theme="dark"] .hero-orbit{border-color:#3a3c33}
+html[data-theme="dark"] .events-section{background:rgba(255,255,255,.025)}
+html[data-theme="dark"] .search,html[data-theme="dark"] .range-filters input{background:#1c1d19;border-color:#34362e;color:#c9c8bd}
+html[data-theme="dark"] .search input{color:#f1efe6}
+html[data-theme="dark"] .search kbd,html[data-theme="dark"] .chip,html[data-theme="dark"] .clear-filters,html[data-theme="dark"] .admin-actions button,html[data-theme="dark"] .cancel{border-color:#3a3c33;color:#b9b9ad}
+html[data-theme="dark"] .chip.active{background:#f1efe6;border-color:#f1efe6;color:#1a1b16}
+html[data-theme="dark"] .event-card{background:#1a1b17;border-color:rgba(255,255,255,.07);box-shadow:0 10px 30px -18px rgba(0,0,0,.8)}
+html[data-theme="dark"] .event-card:hover{box-shadow:0 28px 50px -24px rgba(0,0,0,.9)}
+html[data-theme="dark"] .event-bottom,html[data-theme="dark"] .admin-actions,html[data-theme="dark"] .total,html[data-theme="dark"] .booking-row{border-color:#2e3029}
+html[data-theme="dark"] .category-tag{background:rgba(20,21,18,.78);color:#e9e7de}
+html[data-theme="dark"] .book:disabled{background:#2a2b26;color:#6f7066}
+html[data-theme="dark"] .primary{background:linear-gradient(135deg,#f1efe6,#d8d6c8);color:#1a1b16}
+html[data-theme="dark"] .primary:hover{background:linear-gradient(135deg,#ffffff,#e4e2d6)}
+html[data-theme="dark"] .overlay{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] .auth-card{background:#1a1b17;border-color:#2e3029}
+html[data-theme="dark"] .auth-card input,html[data-theme="dark"] .auth-card select{background:#121310;border-color:#34362e;color:#f1efe6}
+html[data-theme="dark"] .booking-row:hover{background:#22231e}
+html[data-theme="dark"] .error,html[data-theme="dark"] .notice,html[data-theme="dark"] .error-state>span{background:#3a1f17;color:#f3b39b}
+html[data-theme="dark"] ::selection{background:#7a3d22;color:#fff}
+.theme-toggle{border:1px solid rgba(0,0,0,.1);background:transparent;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;cursor:pointer;color:inherit;transition:transform .3s var(--ease),background .2s}
+.theme-toggle:hover{transform:rotate(-20deg);background:rgba(0,0,0,.05)}
+html[data-theme="dark"] .theme-toggle{border-color:rgba(255,255,255,.15);color:#f1efe6}
+html[data-theme="dark"] .theme-toggle:hover{background:rgba(255,255,255,.08)}
+body,.nav,.event-card,.auth-card,.search,.chip{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+/* Day/night pill switch */
+.theme-switch{position:relative;width:64px;height:32px;border-radius:999px;border:1px solid rgba(0,0,0,.08);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:linear-gradient(135deg,#ffe8b8,#ffc98f);box-shadow:inset 0 1px 3px rgba(0,0,0,.12);transition:background .4s ease}
+.theme-icon{font-size:14px;line-height:1;z-index:0;transition:opacity .3s}
+.theme-icon.day{color:#c46a1c}.theme-icon.night{color:#6b6f86}
+.theme-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:1;transition:transform .35s var(--ease),background .35s}
+.theme-switch[aria-checked="true"]{background:linear-gradient(135deg,#1e2240,#3b3f6b);border-color:rgba(255,255,255,.15)}
+.theme-switch[aria-checked="true"] .theme-knob{transform:translateX(32px);background:#e9e6ff}
+.theme-switch[aria-checked="true"] .theme-icon.night{color:#f3e9b0}
+.theme-switch:hover .theme-knob{box-shadow:0 2px 10px rgba(0,0,0,.35)}
