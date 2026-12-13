@@ -1,36 +1,9 @@
 // Security building blocks for the API: rate limiting, account lockout, JWT handling and HTTP headers.
 import jwt from 'jsonwebtoken';
-import { RateLimiterPostgres } from 'rate-limiter-flexible';
 import { HttpError } from './domain.js';
 
 /** Failed sign-ins allowed before an account is locked, and how long the lock lasts. */
 export const LOCKOUT_POLICY = Object.freeze({ maxAttempts: 5, lockMinutes: 15 });
-
-/** PostgreSQL-backed limits shared by all API workers. Resolves only after limiter tables exist. */
-export async function createPostgresRateLimiters(pool, limits) {
-  const make = (keyPrefix, limit) => new Promise((resolve, reject) => {
-    const limiter = new RateLimiterPostgres({ storeClient: pool, keyPrefix, points: limit.max,
-      duration: Math.ceil(limit.windowMs / 1000), tableName: 'rate_limits', clearExpiredByTimeout: true }, error => error ? reject(error) : resolve(limiter));
-  });
-  const [api, auth] = await Promise.all([make('api', limits.api), make('auth', limits.auth)]);
-  const middleware = (limiter, message) => async (req, res, next) => {
-    try {
-      const result = await limiter.consume(req.ip || req.socket.remoteAddress || 'unknown');
-      res.setHeader('RateLimit-Limit', limiter.points);
-      res.setHeader('RateLimit-Remaining', result.remainingPoints);
-      res.setHeader('RateLimit-Reset', Math.ceil(result.msBeforeNext / 1000));
-      next();
-    } catch (error) {
-      if (error && typeof error.msBeforeNext === 'number') {
-        res.setHeader('Retry-After', Math.max(1, Math.ceil(error.msBeforeNext / 1000)));
-        return next(new HttpError(429, message));
-      }
-      next(new HttpError(503, 'Service temporarily unavailable. Please try again shortly.'));
-    }
-  };
-  return { api: middleware(api, 'Too many requests. Please slow down and try again shortly.'),
-    auth: middleware(auth, 'Too many sign-in attempts from this network. Please wait and try again.') };
-}
 
 const JWT_OPTIONS = Object.freeze({ algorithm: 'HS256', issuer: 'gather-api', audience: 'gather-web' });
 const ACCESS_TOKEN_TTL = '2h';

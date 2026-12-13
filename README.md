@@ -63,6 +63,11 @@ Event JSON uses `code`, `name`, `venue`, `category` (one of `concert`, `conferen
 - **Input:** all SQL is parameterized. Search wildcards are escaped. Text fields have length limits, and image URLs must be http(s).
 - **Secrets** live only in `.env` (ignored by Git). The frontend contains no keys. PostgreSQL and the Vite dev server listen on localhost only.
 
+## Planned
+
+- **Google sign-in (OAuth 2.0 with PKCE)** and server-side logout (token revocation via `users.token_version`). The database columns and the `google-auth-library` dependency are in place; the routes are not enabled yet.
+- An httpOnly-cookie session with CSRF protection instead of a token in `localStorage`.
+
 ## Tests and report
 
 Run `npm.cmd test` for the test suite. It has fast unit tests (`server/domain.test.js`), HTTP tests with a stubbed database (`server/app.test.js`), and integration tests against real PostgreSQL (`server/integration.test.js`). The integration tests use `TEST_DATABASE_URL` (default: the Compose `ticket_booking_test` database), wipe that test database before each test, and are skipped if PostgreSQL is not running. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.

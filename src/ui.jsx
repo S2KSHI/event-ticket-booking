@@ -8,18 +8,17 @@ const money = value => new Intl.NumberFormat('en-US', {
 }).format(Number(value) || 0);
 
 async function api(path, options = {}) {
-  const token = localStorage.getItem('token');
   const response = await fetch(`/api${path}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
   });
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   // An expired or revoked token: forget it and let the app return to the signed-out state.
-  if (response.status === 401 && token) { localStorage.removeItem('token'); window.dispatchEvent(new Event('auth:expired')); }
+  if (response.status === 401 && path === '/auth/me') window.dispatchEvent(new Event('auth:expired'));
   if (!response.ok) throw new Error(body?.error || 'Request failed. Please try again.');
   return body;
 }
@@ -34,6 +33,8 @@ function AuthDialog({ onAuth, onClose }) {
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  useEffect(() => { api('/auth/config').then(config => setGoogleEnabled(config.googleEnabled)).catch(() => {}); }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -42,7 +43,6 @@ function AuthDialog({ onAuth, onClose }) {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const result = await api(`/auth/${mode}`, { method: 'POST', body: JSON.stringify(values) });
-      localStorage.setItem('token', result.token);
       onAuth(result.user);
     } catch (err) {
       setError(err.message);
@@ -66,6 +66,7 @@ function AuthDialog({ onAuth, onClose }) {
       <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
       <label>Password<input name="password" type="password" minLength="8" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required /></label>
       {error && <div className="error" role="alert">{error}</div>}
+      {mode === 'login' && googleEnabled && <button type="button" className="button full" onClick={() => { window.location.assign('/api/auth/google'); }}>Continue with Google</button>}
       <button className="button primary full" disabled={busy}>{busy ? 'One moment…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       <p className="switch">{mode === 'login' ? 'New to Gather?' : 'Already have an account?'}{' '}
         <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
@@ -260,7 +261,6 @@ export default function App() {
   }, [query, category, from, to, minPrice, maxPrice]);
 
   async function loadEvents() {
-    if (!user) { setEvents([]); if (!localStorage.getItem('token')) setLoading(false); return; }
     setLoading(true);
     setLoadError('');
     try {
@@ -279,8 +279,7 @@ export default function App() {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
   useEffect(() => {
-    if (localStorage.getItem('token')) api('/auth/me').then(setUser).catch(() => { localStorage.removeItem('token'); setLoading(false); });
-    else setLoading(false);
+    api('/auth/me').then(setUser).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   async function loadBookings() {
@@ -338,7 +337,7 @@ export default function App() {
         <button className="nav-link" onClick={openBookings}>My tickets</button>
         {user?.role === 'admin' && <button className="nav-link" onClick={() => setAdminForm({ mode: 'create' })}>＋ Add event</button>}
         {user
-          ? <><span className="user-name">{user.name}</span><button className="nav-link" onClick={() => { localStorage.removeItem('token'); setUser(null); }}>Sign out</button></>
+          ? <><span className="user-name">{user.name}</span><button className="nav-link" onClick={async () => { try { await api('/auth/logout', { method: 'POST' }); } finally { setUser(null); } }}>Sign out</button></>
           : <button className="button sign-in" onClick={() => setAuth(true)}>Sign in <span>↗</span></button>}
       </div>
     </nav>
@@ -367,8 +366,7 @@ export default function App() {
           <button className="clear-filters" onClick={() => { setFrom(''); setTo(''); setMinPrice(''); setMaxPrice(''); setCategory('All events'); setQuery(''); }}>Clear filters</button>
         </div>
         {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
-        {!user && !loading ? <div className="empty"><span>✳</span><h3>Sign in to see what’s on</h3><p>Create a free account or log in to browse, search and book upcoming events.</p><button className="button primary" onClick={() => setAuth(true)}>Sign in</button></div>
-          : loading ? <div className="empty">Finding the good stuff…</div>
+        {loading ? <div className="empty">Finding the good stuff…</div>
           : loadError ? <div className="empty error-state"><span>!</span><h3>Events aren’t available right now</h3><p>{loadError}. Check that the API and PostgreSQL are running, then retry.</p><button className="button primary" onClick={loadEvents}>Retry</button></div>
             : events.length ? <div className="event-grid">{events.map(item => <EventCard key={item.id} event={item} user={user} onAuth={() => setAuth(true)} onRefresh={loadEvents} onBooked={name => setNotice(`Booking confirmed for ${name}. Open My tickets to see it.`)} onManage={manageEvent}/>)}</div>
               : <div className="empty"><span>✳</span><h3>Nothing on the calendar. Yet.</h3><p>Try another search or check back soon.</p><button className="button book" onClick={loadEvents}>Refresh events</button></div>}

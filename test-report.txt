@@ -2,105 +2,449 @@ TAP version 13
 # Subtest: health endpoint does not require authentication
 ok 1 - health endpoint does not require authentication
   ---
-  duration_ms: 62.5096
+  duration_ms: 44.4863
   type: 'test'
   ...
 # Subtest: protected booking endpoint rejects a missing token
 ok 2 - protected booking endpoint rejects a missing token
   ---
-  duration_ms: 42.8141
+  duration_ms: 33.9525
   type: 'test'
   ...
 # Subtest: registration promotes an account only with the private bootstrap code
-ok 3 - registration promotes an account only with the private bootstrap code
+not ok 3 - registration promotes an account only with the private bootstrap code
   ---
-  duration_ms: 863.7602
+  duration_ms: 416.4249
   type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:28:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5IiwiaWF0IjoxNzk3MTc3NTQyLCJleHAiOjE3OTcxODQ3NDIsImF1ZCI6ImdhdGhlci13ZWIiLCJpc3MiOiJnYXRoZXItYXBpIn0.JUBS8PidPOU_wKsVdsPRZv6dZBJqDfhwD4SEbNxFnRI'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5IiwiaWF0IjoxNzk3MTc3NTQyLCJleHAiOjE3OTcxODQ3NDIsImF1ZCI6ImdhdGhlci13ZWIiLCJpc3MiOiJnYXRoZXItYXBpIn0.JUBS8PidPOU_wKsVdsPRZv6dZBJqDfhwD4SEbNxFnRI'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:33:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
   ...
 # Subtest: search returns a clear 400 for invalid filters without querying PostgreSQL
-ok 4 - search returns a clear 400 for invalid filters without querying PostgreSQL
+not ok 4 - search returns a clear 400 for invalid filters without querying PostgreSQL
   ---
-  duration_ms: 56.7834
+  duration_ms: 14.9721
   type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    401 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:45:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
   ...
 # Subtest: search date end includes the full selected calendar day
-ok 5 - search date end includes the full selected calendar day
+not ok 5 - search date end includes the full selected calendar day
   ---
-  duration_ms: 29.4792
+  duration_ms: 23.2887
   type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    401 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:53:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
   ...
 # Subtest: malformed JSON and invalid IDs return client errors
 ok 6 - malformed JSON and invalid IDs return client errors
   ---
-  duration_ms: 30.0865
+  duration_ms: 33.1099
   type: 'test'
   ...
-# Subtest: admin event edits cannot reduce inventory below confirmed bookings
-ok 7 - admin event edits cannot reduce inventory below confirmed bookings
+# Subtest: admins can edit a mostly booked event: seatsAvailable is the remaining seats, not capacity
+not ok 7 - admins can edit a mostly booked event: seatsAvailable is the remaining seats, not capacity
   ---
-  duration_ms: 23.1182
+  duration_ms: 15.8613
   type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:66:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    401 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:75:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
   ...
 # Subtest: events with booking records cannot be deleted
-ok 8 - events with booking records cannot be deleted
+not ok 8 - events with booking records cannot be deleted
   ---
-  duration_ms: 25.1482
+  duration_ms: 15.1592
+  type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    401 !== 409
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:84:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: event listing and search are public
+not ok 9 - event listing and search are public
+  ---
+  duration_ms: 18.1179
+  type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:88:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /api/events
+    
+    401 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:90:92)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: responses carry security headers and hide the framework
+ok 10 - responses carry security headers and hide the framework
+  ---
+  duration_ms: 18.2303
   type: 'test'
   ...
-# Subtest: accepts a valid ticket count within available seats
-ok 9 - accepts a valid ticket count within available seats
+# Subtest: CORS only allows the configured frontend origin
+ok 11 - CORS only allows the configured frontend origin
   ---
-  duration_ms: 7.841
+  duration_ms: 25.5467
+  type: 'test'
+  ...
+# Subtest: auth endpoints are rate limited per client
+ok 12 - auth endpoints are rate limited per client
+  ---
+  duration_ms: 1367.5336
+  type: 'test'
+  ...
+# Subtest: the whole API is rate limited
+ok 13 - the whole API is rate limited
+  ---
+  duration_ms: 33.9424
+  type: 'test'
+  ...
+# Subtest: a locked account gets the same generic response as an incorrect password
+not ok 14 - a locked account gets the same generic response as an incorrect password
+  ---
+  duration_ms: 10.9515
+  type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:123:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    423 !== 401
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 401
+  actual: 423
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:127:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: tokens without the expected issuer and audience are rejected
+not ok 15 - tokens without the expected issuer and audience are rejected
+  ---
+  duration_ms: 16.1919
+  type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    401 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 401
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:135:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: search treats % and _ in the text query literally
+not ok 16 - search treats % and _ in the text query literally
+  ---
+  duration_ms: 11.2616
+  type: 'test'
+  location: 'E:\\TDD Kata\\server\\app.test.js:138:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - [
+    -   '100\\%\\_off'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '100\\%\\_off'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///E:/TDD%20Kata/server/app.test.js:142:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1113:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)
+  ...
+# Subtest: accepts a valid ticket count within available seats
+ok 17 - accepts a valid ticket count within available seats
+  ---
+  duration_ms: 1.8227
   type: 'test'
   ...
 # Subtest: rejects fractional and non-positive ticket counts
-ok 10 - rejects fractional and non-positive ticket counts
+ok 18 - rejects fractional and non-positive ticket counts
   ---
-  duration_ms: 1.5281
+  duration_ms: 2.3231
   type: 'test'
   ...
 # Subtest: rejects booking more tickets than the available seats
-ok 11 - rejects booking more tickets than the available seats
+ok 19 - rejects booking more tickets than the available seats
   ---
-  duration_ms: 1.7068
+  duration_ms: 0.5464
   type: 'test'
   ...
 # Subtest: rejects events that have already started
-ok 12 - rejects events that have already started
+ok 20 - rejects events that have already started
   ---
-  duration_ms: 2.7343
+  duration_ms: 0.2804
   type: 'test'
   ...
 # Subtest: requires an event code, valid price, and whole non-negative seat count
-ok 13 - requires an event code, valid price, and whole non-negative seat count
+ok 21 - requires an event code, valid price, and whole non-negative seat count
   ---
-  duration_ms: 1.2917
+  duration_ms: 0.666
+  type: 'test'
+  ...
+# Subtest: accepts only the concert, conference, sports and theatre categories
+ok 22 - accepts only the concert, conference, sports and theatre categories
+  ---
+  duration_ms: 1.8922
+  type: 'test'
+  ...
+# Subtest: search rejects an unknown category filter
+ok 23 - search rejects an unknown category filter
+  ---
+  duration_ms: 0.9288
   type: 'test'
   ...
 # Subtest: rejects unsafe ticket and seat counts before the database can overflow
-ok 14 - rejects unsafe ticket and seat counts before the database can overflow
+ok 24 - rejects unsafe ticket and seat counts before the database can overflow
   ---
-  duration_ms: 0.3288
+  duration_ms: 0.488
   type: 'test'
   ...
 # Subtest: validates search ranges and rejects malformed or repeated filters
-ok 15 - validates search ranges and rejects malformed or repeated filters
+ok 25 - validates search ranges and rejects malformed or repeated filters
   ---
-  duration_ms: 1.3225
+  duration_ms: 1.0011
   type: 'test'
   ...
 # Subtest: registration validates field types and rejects malformed email addresses
-ok 16 - registration validates field types and rejects malformed email addresses
+ok 26 - registration validates field types and rejects malformed email addresses
   ---
-  duration_ms: 2.1203
+  duration_ms: 1.0481
   type: 'test'
   ...
-1..16
-# tests 16
+# Subtest: event text fields have length limits and image URLs must be http(s)
+ok 27 - event text fields have length limits and image URLs must be http(s)
+  ---
+  duration_ms: 0.8136
+  type: 'test'
+  ...
+# Subtest: registration limits name and email length
+ok 28 - registration limits name and email length
+  ---
+  duration_ms: 0.3435
+  type: 'test'
+  ...
+# Subtest: login returns a token for valid credentials and rejects a wrong password
+ok 29 - login returns a token for valid credentials and rejects a wrong password # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.9799
+  type: 'test'
+  ...
+# Subtest: five wrong passwords lock the account, even against the right password
+ok 30 - five wrong passwords lock the account, even against the right password # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1561
+  type: 'test'
+  ...
+# Subtest: passwords are stored only as bcrypt hashes
+ok 31 - passwords are stored only as bcrypt hashes # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1072
+  type: 'test'
+  ...
+# Subtest: only admins can create, update and delete events
+ok 32 - only admins can create, update and delete events # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1182
+  type: 'test'
+  ...
+# Subtest: an admin can rename an event after most of its seats are booked
+ok 33 - an admin can rename an event after most of its seats are booked # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1424
+  type: 'test'
+  ...
+# Subtest: rejects a duplicate event code on create and on update
+ok 34 - rejects a duplicate event code on create and on update # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.078
+  type: 'test'
+  ...
+# Subtest: booking reduces seats and stores the total price at booking time
+ok 35 - booking reduces seats and stores the total price at booking time # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.067
+  type: 'test'
+  ...
+# Subtest: invalid ticket requests are rejected and leave seats unchanged
+ok 36 - invalid ticket requests are rejected and leave seats unchanged # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.0733
+  type: 'test'
+  ...
+# Subtest: events that have already started cannot be booked
+ok 37 - events that have already started cannot be booked # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1028
+  type: 'test'
+  ...
+# Subtest: only the owner can cancel, cancelling returns seats, and a booking cannot be cancelled twice
+ok 38 - only the owner can cancel, cancelling returns seats, and a booking cannot be cancelled twice # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1223
+  type: 'test'
+  ...
+# Subtest: bookings cannot be cancelled once the event has started
+ok 39 - bookings cannot be cancelled once the event has started # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.1178
+  type: 'test'
+  ...
+# Subtest: admins can add seats; regular users cannot
+ok 40 - admins can add seats; regular users cannot # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.0495
+  type: 'test'
+  ...
+# Subtest: search filters by name, venue, category, date range and price range
+ok 41 - search filters by name, venue, category, date range and price range # SKIP PostgreSQL not reachable at postgres://***@localhost:5432/ticket_booking_test
+  ---
+  duration_ms: 0.0382
+  type: 'test'
+  ...
+# Subtest: rate limiter allows up to max requests per window, then answers 429
+ok 42 - rate limiter allows up to max requests per window, then answers 429
+  ---
+  duration_ms: 6.1335
+  type: 'test'
+  ...
+# Subtest: rate limiter counts each client separately and resets after the window
+ok 43 - rate limiter counts each client separately and resets after the window
+  ---
+  duration_ms: 1.2291
+  type: 'test'
+  ...
+# Subtest: an account is locked only while locked_until is in the future
+ok 44 - an account is locked only while locked_until is in the future
+  ---
+  duration_ms: 1.1853
+  type: 'test'
+  ...
+# Subtest: access tokens are HS256, short-lived, and bound to issuer and audience
+ok 45 - access tokens are HS256, short-lived, and bound to issuer and audience
+  ---
+  duration_ms: 9.926
+  type: 'test'
+  ...
+# Subtest: tokens with a wrong issuer, an unsigned header or another secret are rejected
+ok 46 - tokens with a wrong issuer, an unsigned header or another secret are rejected
+  ---
+  duration_ms: 4.5752
+  type: 'test'
+  ...
+# Subtest: security headers block sniffing, framing, referrers and caching
+ok 47 - security headers block sniffing, framing, referrers and caching
+  ---
+  duration_ms: 0.7236
+  type: 'test'
+  ...
+1..47
+# tests 47
 # suites 0
-# pass 16
-# fail 0
+# pass 25
+# fail 9
 # cancelled 0
-# skipped 0
+# skipped 13
 # todo 0
-# duration_ms 2388.5492
+# duration_ms 2919.0688
