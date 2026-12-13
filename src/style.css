@@ -12,3 +12,76 @@
 .overlay{position:fixed;inset:0;background:#20221fb8;z-index:5;display:grid;place-items:center;padding:20px;overflow:auto}.auth-card{position:relative;background:#f8f7f3;width:min(440px,100%);padding:38px;border:1px solid #e4e2da;box-shadow:0 20px 70px #17191240}.auth-card h2{font-size:30px;letter-spacing:-1px;margin:12px 0 5px}.muted{color:#86877c;font-size:12px}.close{position:absolute;right:15px;top:12px;background:none;border:0;font-size:24px;color:#85877d}.auth-card label{display:block;font-size:11px;color:#57594e;margin:16px 0}.auth-card input,.auth-card select{display:block;width:100%;margin-top:7px;border:1px solid #dfded6;background:#fff;padding:12px 11px;outline:none;font-size:12px}.auth-card input:focus,.auth-card select:focus{border-color:#7d8860}.primary{background:#2b2e25;color:white}.full{width:100%;margin-top:8px}.switch{text-align:center;font-size:11px;color:#77796d;margin:18px 0 0}.switch button{background:none;border:0;color:#d16e49;text-decoration:underline}.error{background:#f8e7df;color:#a74634;padding:10px;font-size:11px}.avatar{border:0;border-radius:50%;width:34px;height:34px;background:#d9ef9f;font-weight:700;color:#313829}.bookings-modal{width:min(620px,100%);max-height:80vh;overflow:auto}.admin-form{max-height:90vh;overflow:auto}.booking-row{display:flex;align-items:center;gap:12px;border-top:1px solid #e6e4dc;padding:15px 0}.booking-row>div{flex:1}.booking-row strong,.booking-row small{display:block}.booking-row strong{font-size:13px}.booking-row small{font-size:10px;color:#898a7e;margin-top:5px}.cancel{border:1px solid #ddd;background:transparent;padding:7px 10px;font-size:10px}.status{font:9px 'DM Mono';color:#76834e;text-transform:capitalize}.status.muted{color:#999}.notice{padding:10px 14px;background:#f8e7df;color:#9c4d37;font-size:12px;margin-bottom:20px}.notice button{float:right;border:0;background:none;color:inherit}
 @media(max-width:900px){.hero,.events-section{padding-left:6vw;padding-right:6vw}.hero{min-height:450px}.hero h1{font-size:54px}.event-grid{grid-template-columns:repeat(2,1fr)}.toolbar{align-items:flex-start;flex-direction:column}.search{width:100%}.chips{gap:6px}}
 @media(max-width:600px){.nav{height:64px;padding:0 5vw}.nav-right{gap:15px}.nav-link{font-size:11px}.hero{padding:55px 6vw 66px;min-height:635px;display:block}.hero h1{font-size:53px}.hero-visual{margin:25px -25px 0;height:250px;transform:scale(.9);transform-origin:top center}.sun{left:75px;width:190px;height:190px}.orbit-one{left:-20px;width:360px}.orbit-two{left:15px;width:310px}.hero-sticker{right:10px}.hero-index{bottom:20px}.events-section{padding:48px 5vw 60px}.section-heading h2{font-size:32px}.count-note{font-size:7px}.event-grid{grid-template-columns:1fr}.event-art{height:180px}.chips{overflow:auto;flex-wrap:nowrap;width:100%;padding-bottom:4px}.chip{white-space:nowrap}.search{width:100%}.range-filters{display:grid;grid-template-columns:1fr 1fr}.range-filters input,.range-filters input[type=number]{width:100%}footer{padding:20px 5vw;gap:8px}footer>span{font-size:6px}.brand{font-size:17px}.brand-mark{width:29px;height:29px}.auth-card{padding:30px 23px}.booking-row{flex-wrap:wrap}}
+
+/* ===== Premium polish layer: refined depth, motion, legibility and focus states ===== */
+:root{--ink:#1f2119;--accent:#d9693f;--accent-2:#f0a36b;--card-radius:18px;--ease:cubic-bezier(.2,.8,.2,1)}
+html{scroll-behavior:smooth}
+body{-webkit-font-smoothing:antialiased;background:radial-gradient(1200px 600px at 85% -10%,#fbe6d6 0,transparent 60%),radial-gradient(900px 500px at -10% 30%,#eef1df 0,transparent 55%),#f8f7f4}
+::selection{background:#f3c3a6;color:var(--ink)}
+
+/* Glass navigation */
+.nav{background:rgba(248,247,244,.72);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid rgba(0,0,0,.06)}
+.brand-mark{background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-link{font-size:14px;font-weight:500;position:relative;transition:color .2s var(--ease)}
+.nav-link::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .25s var(--ease)}
+.nav-link:hover::after{transform:scaleX(1)}
+
+/* Buttons */
+.button{border-radius:999px;font-size:13px;letter-spacing:.2px;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s}
+.button:not(:disabled):hover{transform:translateY(-1px)}
+.button:not(:disabled):active{transform:translateY(0) scale(.98)}
+.primary{background:linear-gradient(135deg,#2b2e24,#4a4f3c);color:#fff;box-shadow:0 8px 22px -8px rgba(43,46,36,.55)}
+.primary:hover{background:linear-gradient(135deg,#353a2c,#5a604a);box-shadow:0 12px 28px -10px rgba(43,46,36,.6)}
+.sign-in{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 8px 22px -8px rgba(217,105,63,.6)}
+.book{border-radius:999px;font-size:12px;font-weight:600}
+.book:not(:disabled){background:linear-gradient(135deg,#e8f0c9,#d4e3a0)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* Hero */
+.hero h1{letter-spacing:-2.8px}
+.hero h1 em{background:linear-gradient(120deg,var(--accent),#c2552f 60%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-copy>p{font-size:16px}
+.hero-sticker{animation:float 6s var(--ease) infinite}
+@keyframes float{0%,100%{transform:rotate(11deg) translateY(0)}50%{transform:rotate(8deg) translateY(-8px)}}
+
+/* Search & filters */
+.search{border-radius:16px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.04),0 12px 30px -18px rgba(31,33,25,.35);transition:box-shadow .2s}
+.search:focus-within{box-shadow:0 0 0 3px rgba(217,105,63,.18),0 12px 30px -18px rgba(31,33,25,.35)}
+.chip{border-radius:999px;transition:all .2s var(--ease)}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 6px 16px -8px rgba(31,33,25,.6)}
+.range-filters input{border-radius:10px}
+
+/* Event cards */
+.event-grid{gap:24px}
+.event-card{border-radius:var(--card-radius);overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -20px rgba(31,33,25,.35);transition:transform .35s var(--ease),box-shadow .35s var(--ease);animation:rise .5s var(--ease) both}
+.event-card:hover{transform:translateY(-6px);box-shadow:0 2px 4px rgba(0,0,0,.04),0 28px 50px -24px rgba(31,33,25,.45)}
+.event-art{height:172px;transition:filter .35s}
+.art-icon{transition:transform .6s var(--ease)}
+.event-card:hover .art-icon{transform:rotate(-4deg) scale(1.08)}
+.category-tag{text-transform:uppercase;letter-spacing:1px;backdrop-filter:blur(6px);background:rgba(255,255,255,.82);box-shadow:0 4px 12px -6px rgba(0,0,0,.3)}
+.event-info{padding:20px 20px 18px}
+.event-date{font-size:10px;color:var(--accent)}
+.event-info h3{font-size:19px;line-height:1.25}
+.venue{font-size:12.5px}
+.event-bottom strong{font-size:17px}
+.event-bottom small{font-size:11px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.event-grid .event-card:nth-child(2){animation-delay:.05s}.event-grid .event-card:nth-child(3){animation-delay:.1s}.event-grid .event-card:nth-child(4){animation-delay:.15s}.event-grid .event-card:nth-child(5){animation-delay:.2s}.event-grid .event-card:nth-child(6){animation-delay:.25s}
+
+/* Modals */
+.overlay{background:rgba(24,25,20,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .2s ease both}
+.auth-card{border-radius:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.45);animation:pop .28s var(--ease) both}
+.auth-card input,.auth-card select{border-radius:12px;padding:13px 14px;font-size:14px;transition:border-color .2s,box-shadow .2s}
+.auth-card input:focus,.auth-card select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,105,63,.15)}
+.total strong{font-size:22px}
+.error{border-radius:12px}
+.notice{border-radius:14px;box-shadow:0 18px 40px -20px rgba(0,0,0,.4)}
+.booking-row{border-radius:14px;transition:background .2s}
+.booking-row:hover{background:#faf8f3}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+
+/* Responsive refinements */
+@media(max-width:900px){.event-grid{gap:18px}.hero h1{letter-spacing:-2px}}
+@media(max-width:600px){.nav-right{gap:14px}.nav-link{font-size:13px}.event-card:hover{transform:none}.auth-card{border-radius:18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
