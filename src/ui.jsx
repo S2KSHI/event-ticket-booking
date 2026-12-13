@@ -258,6 +258,7 @@ export default function App() {
   }, [query, category, from, to, minPrice, maxPrice]);
 
   async function loadEvents() {
+    if (!user) { setEvents([]); if (!localStorage.getItem('token')) setLoading(false); return; }
     setLoading(true);
     setLoadError('');
     try {
@@ -269,9 +270,10 @@ export default function App() {
     }
   }
 
-  useEffect(() => { loadEvents(); }, [filters]);
+  useEffect(() => { loadEvents(); }, [filters, user]);
   useEffect(() => {
-    if (localStorage.getItem('token')) api('/auth/me').then(setUser).catch(() => localStorage.removeItem('token'));
+    if (localStorage.getItem('token')) api('/auth/me').then(setUser).catch(() => { localStorage.removeItem('token'); setLoading(false); });
+    else setLoading(false);
   }, []);
 
   async function loadBookings() {
@@ -358,7 +360,8 @@ export default function App() {
           <button className="clear-filters" onClick={() => { setFrom(''); setTo(''); setMinPrice(''); setMaxPrice(''); setCategory('All events'); setQuery(''); }}>Clear filters</button>
         </div>
         {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}
-        {loading ? <div className="empty">Finding the good stuff…</div>
+        {!user && !loading ? <div className="empty"><span>✳</span><h3>Sign in to see what’s on</h3><p>Create a free account or log in to browse, search and book upcoming events.</p><button className="button primary" onClick={() => setAuth(true)}>Sign in</button></div>
+          : loading ? <div className="empty">Finding the good stuff…</div>
           : loadError ? <div className="empty error-state"><span>!</span><h3>Events aren’t available right now</h3><p>{loadError}. Check that the API and PostgreSQL are running, then retry.</p><button className="button primary" onClick={loadEvents}>Retry</button></div>
             : events.length ? <div className="event-grid">{events.map(item => <EventCard key={item.id} event={item} user={user} onAuth={() => setAuth(true)} onRefresh={loadEvents} onBooked={name => setNotice(`Booking confirmed for ${name}. Open My tickets to see it.`)} onManage={manageEvent}/>)}</div>
               : <div className="empty"><span>✳</span><h3>Nothing on the calendar. Yet.</h3><p>Try another search or check back soon.</p><button className="button book" onClick={loadEvents}>Refresh events</button></div>}

@@ -52,7 +52,7 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
   });
   app.get('/api/auth/me', auth, (req, res) => res.json(req.user));
 
-  app.get(['/api/events', '/api/events/search'], async (req, res, next) => {
+  app.get(['/api/events', '/api/events/search'], auth, async (req, res, next) => {
     try {
       const { q, category, from, to, minPrice, maxPrice } = req.query;
       validateSearchFilters(req.query);
@@ -69,7 +69,7 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
       res.json(rows);
     } catch (error) { next(error); }
   });
-  app.get('/api/events/:id', async (req, res, next) => {
+  app.get('/api/events/:id', auth, async (req, res, next) => {
     try { const { rows } = await pool.query(`SELECT ${eventFields} FROM events WHERE id=$1`, [req.params.id]); if (!rows[0]) throw new HttpError(404, 'Event not found.'); res.json(rows[0]); } catch (error) { next(error); }
   });
   app.post('/api/events', auth, admin, async (req, res, next) => {

@@ -5,6 +5,9 @@ import jwt from 'jsonwebtoken';
 import { createApp } from './app.js';
 
 const secret = 'test-only-secret-that-is-long-enough-for-jwt';
+const userToken = () => jwt.sign({ sub:'5' }, secret);
+// Answers the auth middleware's user lookup, then hands every other query to the test.
+const withUser = query => ({ query: async (sql, params) => sql.startsWith('SELECT id, name, email, role FROM users') ? { rows:[{ id:'5', name:'Sam', email:'sam@example.com', role:'user' }] } : query(sql, params) });
 
 test('health endpoint does not require authentication', async () => {
   const app = createApp({ query: async () => { throw new Error('database should not be queried'); } }, { jwtSecret: secret });
@@ -33,16 +36,16 @@ test('registration promotes an account only with the private bootstrap code', as
 });
 
 test('search returns a clear 400 for invalid filters without querying PostgreSQL', async () => {
-  const app = createApp({ query: async () => { throw new Error('invalid filter reached PostgreSQL'); } }, { jwtSecret: secret });
-  const response = await request(app).get('/api/events/search?minPrice=abc');
+  const app = createApp(withUser(async () => { throw new Error('invalid filter reached PostgreSQL'); }), { jwtSecret: secret });
+  const response = await request(app).get('/api/events/search?minPrice=abc').set('Authorization', `Bearer ${userToken()}`);
   assert.equal(response.status, 400);
   assert.match(response.body.error, /minPrice/);
 });
 
 test('search date end includes the full selected calendar day', async () => {
   let queryText; let values;
-  const app = createApp({ query: async (sql, params) => { queryText=sql; values=params; return { rows:[] }; } }, { jwtSecret: secret });
-  const response = await request(app).get('/api/events/search?to=2027-04-10');
+  const app = createApp(withUser(async (sql, params) => { queryText=sql; values=params; return { rows:[] }; }), { jwtSecret: secret });
+  const response = await request(app).get('/api/events/search?to=2027-04-10').set('Authorization', `Bearer ${userToken()}`);
   assert.equal(response.status, 200);
   assert.match(queryText, /starts_at < \(\$1::date \+ INTERVAL '1 day'\)/);
   assert.deepEqual(values, ['2027-04-10']);
@@ -52,7 +55,7 @@ test('malformed JSON and invalid IDs return client errors', async () => {
   const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret });
   const malformed = await request(app).post('/api/auth/register').set('Content-Type','application/json').send('{');
   assert.equal(malformed.status, 400);
-  const invalidId = await request(app).get('/api/events/abc');
+  const invalidId = await request(app).delete('/api/events/abc');
   assert.equal(invalidId.status, 400);
 });
 
