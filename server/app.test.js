@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from './app.js';
+import { signAccessToken } from './security.js';
 
 const secret = 'test-only-secret-that-is-long-enough-for-jwt';
-const userToken = () => jwt.sign({ sub:'5' }, secret);
+const userToken = () => signAccessToken('5', secret);
 // Answers the auth middleware's user lookup, then hands every other query to the test.
 const withUser = query => ({ query: async (sql, params) => sql.startsWith('SELECT id, name, email, role FROM users') ? { rows:[{ id:'5', name:'Sam', email:'sam@example.com', role:'user' }] } : query(sql, params) });
 
@@ -67,7 +68,7 @@ test('admin event edits cannot reduce inventory below confirmed bookings', async
   };
   const pool={query:async()=>({rows:[{id:'7',name:'Admin',email:'admin@example.com',role:'admin'}]}),connect:async()=>client};
   const app=createApp(pool,{jwtSecret:secret});
-  const token=jwt.sign({sub:'7'},secret);
+  const token=signAccessToken('7',secret);
   const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${token}`).send({code:'EV-1',name:'Show',venue:'Hall',category:'concert',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:3});
   assert.equal(response.status,409);
   assert.match(response.body.error,/4 confirmed tickets/);
@@ -78,7 +79,7 @@ test('admin event edits cannot reduce inventory below confirmed bookings', async
 test('events with booking records cannot be deleted', async () => {
   const pool={query:async(sql)=>{if(sql.startsWith('SELECT id'))return{rows:[{id:'7',role:'admin'}]};const error=new Error('foreign key');error.code='23503';throw error;}};
   const app=createApp(pool,{jwtSecret:secret});
-  const token=jwt.sign({sub:'7'},secret);
+  const token=signAccessToken('7',secret);
   const response=await request(app).delete('/api/events/1').set('Authorization',`Bearer ${token}`);
   assert.equal(response.status,409);
   assert.match(response.body.error,/has bookings/);
@@ -90,4 +91,56 @@ test('event listing and search require a logged-in user', async () => {
     const response = await request(app).get(path);
     assert.equal(response.status, 401, path);
   }
+});
+
+test('responses carry security headers and hide the framework', async () => {
+  const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret });
+  const response = await request(app).get('/api/health');
+  assert.equal(response.headers['x-powered-by'], undefined);
+  assert.equal(response.headers['x-content-type-options'], 'nosniff');
+  assert.equal(response.headers['x-frame-options'], 'DENY');
+});
+
+test('CORS only allows the configured frontend origin', async () => {
+  const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret, allowedOrigins: ['http://localhost:5173'] });
+  const evil = await request(app).get('/api/health').set('Origin', 'https://evil.example');
+  assert.equal(evil.headers['access-control-allow-origin'], undefined);
+  const ok = await request(app).get('/api/health').set('Origin', 'http://localhost:5173');
+  assert.equal(ok.headers['access-control-allow-origin'], 'http://localhost:5173');
+});
+
+test('auth endpoints are rate limited per client', async () => {
+  const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret, rateLimits: { auth: { windowMs: 60_000, max: 2 } } });
+  for (let i = 0; i < 2; i++) assert.equal((await request(app).post('/api/auth/login').send({ email:'a@b.co', password:'wrong-pass' })).status, 401);
+  const blocked = await request(app).post('/api/auth/login').send({ email:'a@b.co', password:'wrong-pass' });
+  assert.equal(blocked.status, 429);
+  assert.ok(blocked.headers['retry-after']);
+});
+
+test('the whole API is rate limited', async () => {
+  const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret, rateLimits: { api: { windowMs: 60_000, max: 3 } } });
+  for (let i = 0; i < 3; i++) assert.equal((await request(app).get('/api/health')).status, 200);
+  assert.equal((await request(app).get('/api/health')).status, 429);
+});
+
+test('a locked account is refused before the password is even checked', async () => {
+  const lockedUntil = new Date(Date.now() + 10 * 60_000).toISOString();
+  const app = createApp({ query: async () => ({ rows:[{ id:'3', name:'Lu', email:'lu@example.com', role:'user', password_hash:'x', failed_login_attempts:0, locked_until:lockedUntil }] }) }, { jwtSecret: secret });
+  const response = await request(app).post('/api/auth/login').send({ email:'lu@example.com', password:'password123' });
+  assert.equal(response.status, 423);
+  assert.match(response.body.error, /locked/);
+});
+
+test('tokens without the expected issuer and audience are rejected', async () => {
+  const app = createApp(withUser(async () => ({ rows:[] })), { jwtSecret: secret });
+  const legacy = jwt.sign({ sub:'5' }, secret);
+  assert.equal((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${legacy}`)).status, 401);
+  assert.equal((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${userToken()}`)).status, 200);
+});
+
+test('search treats % and _ in the text query literally', async () => {
+  let values;
+  const app = createApp(withUser(async (_sql, params) => { values = params; return { rows:[] }; }), { jwtSecret: secret });
+  await request(app).get('/api/events/search?q=100%25_off').set('Authorization', `Bearer ${userToken()}`);
+  assert.deepEqual(values, ['100\\%\\_off']);
 });

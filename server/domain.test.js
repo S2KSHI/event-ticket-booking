@@ -42,3 +42,15 @@ test('registration validates field types and rejects malformed email addresses',
   assert.throws(() => validateRegistration({ name:'Sam', email:'sam@example.com', password:'short' }), /at least 8/);
   assert.throws(() => validateRegistration({ name:'Sam', email:'sam@example.com', password:'a'.repeat(73) }), /72 UTF-8 bytes/);
 });
+test('event text fields have length limits and image URLs must be http(s)', () => {
+  const good = { code:'EVT-03', name:'Live', venue:'Hall', category:'concert', startsAt:future, price:20, seatsAvailable:5 };
+  assert.throws(() => validateEvent({ ...good, name:'x'.repeat(151) }), /name must be at most 150/);
+  assert.throws(() => validateEvent({ ...good, code:'x'.repeat(41) }), /code must be at most 40/);
+  assert.throws(() => validateEvent({ ...good, description:'x'.repeat(2001) }), /description must be at most 2000/);
+  assert.throws(() => validateEvent({ ...good, imageUrl:'javascript:alert(1)' }), /imageUrl must be an http/);
+  assert.doesNotThrow(() => validateEvent({ ...good, imageUrl:'https://example.com/a.jpg', description:'Fine' }));
+});
+test('registration limits name and email length', () => {
+  assert.throws(() => validateRegistration({ name:'x'.repeat(101), email:'a@b.co', password:'password123' }), /Name must be at most 100/);
+  assert.throws(() => validateRegistration({ name:'Sam', email:`${'a'.repeat(250)}@b.co`, password:'password123' }), /valid email/);
+});
