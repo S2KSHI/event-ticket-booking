@@ -53,6 +53,16 @@ Event JSON uses `code`, `name`, `venue`, `category` (one of `concert`, `conferen
 - Each booking stores the user, event, count, booking time, status, and a total based on the event price at booking time.
 - Only the booking owner can cancel, only before the event starts, and only once. Cancellation restores the reserved seats in the same transaction.
 
+## Security
+
+- **Passwords** are hashed with bcrypt (cost 12, configurable with `BCRYPT_ROUNDS`) and never stored or returned in plain text. Login for an unknown email still runs a bcrypt comparison, so response time does not reveal which emails are registered.
+- **Account lockout:** 5 wrong passwords lock the account for 15 minutes (HTTP 423), even against the correct password. The counter is updated atomically in PostgreSQL.
+- **Rate limiting:** 300 API requests and 10 register/login attempts per IP per 15 minutes (HTTP 429 with `Retry-After`). The limiter is in memory, so it fits a single API process; use a shared store such as Redis if you run several. Set `TRUST_PROXY` behind a reverse proxy.
+- **Tokens:** JWTs are HS256-only, carry an issuer and audience, and expire after 2 hours. The API rejects unsigned tokens and tokens from other systems. The SPA signs out automatically when a token expires.
+- **Transport and headers:** CORS allows only `CLIENT_ORIGIN`. Responses send `nosniff`, `X-Frame-Options: DENY`, a strict CSP and `no-store`. `X-Powered-By` is removed, and request bodies are capped at 10 kB. Serve over HTTPS in production (HSTS is sent when `NODE_ENV=production`).
+- **Input:** all SQL is parameterized. Search wildcards are escaped. Text fields have length limits, and image URLs must be http(s).
+- **Secrets** live only in `.env` (ignored by Git). The frontend contains no keys. PostgreSQL and the Vite dev server listen on localhost only.
+
 ## Tests and report
 
 Run `npm.cmd test` for the test suite. It has fast unit tests (`server/domain.test.js`), HTTP tests with a stubbed database (`server/app.test.js`), and integration tests against real PostgreSQL (`server/integration.test.js`). The integration tests use `TEST_DATABASE_URL` (default: the Compose `ticket_booking_test` database), wipe that test database before each test, and are skipped if PostgreSQL is not running. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.
