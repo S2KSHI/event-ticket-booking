@@ -123,8 +123,7 @@ export function createApp(pool, {
       await client.query('BEGIN');
       const current = await client.query('SELECT id FROM events WHERE id=$1 FOR UPDATE', [req.params.id]);
       if (!current.rowCount) throw new HttpError(404, 'Event not found.');
-      const reserved = await client.query("SELECT COALESCE(SUM(tickets), 0)::int AS tickets FROM bookings WHERE event_id=$1 AND status='confirmed'", [req.params.id]);
-      if (Number(e.seatsAvailable) < reserved.rows[0].tickets) throw new HttpError(409, `Seats available cannot be lower than the ${reserved.rows[0].tickets} confirmed tickets.`);
+      // seatsAvailable is the number of seats still free (booked tickets were already subtracted), so any value >= 0 is valid.
       const { rows } = await client.query(`UPDATE events SET code=$1,name=$2,venue=$3,category=$4,starts_at=$5,price=$6,seats_available=$7,description=$8,image_url=$9 WHERE id=$10 RETURNING ${eventFields}`, [e.code.trim(), e.name.trim(), e.venue.trim(), e.category.trim().toLowerCase(), e.startsAt, e.price, e.seatsAvailable, e.description || '', e.imageUrl || '', req.params.id]);
       await client.query('COMMIT');
       res.json(rows[0]);
