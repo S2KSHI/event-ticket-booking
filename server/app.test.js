@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import jwt from 'jsonwebtoken';
+import { createApp } from './app.js';
+
+const secret = 'test-only-secret-that-is-long-enough-for-jwt';
+
+test('health endpoint does not require authentication', async () => {
+  const app = createApp({ query: async () => { throw new Error('database should not be queried'); } }, { jwtSecret: secret });
+  const response = await request(app).get('/api/health');
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { status:'ok' });
+});
+
+test('protected booking endpoint rejects a missing token', async () => {
+  const app = createApp({ query: async () => { throw new Error('database should not be queried'); } }, { jwtSecret: secret });
+  const response = await request(app).post('/api/events/1/book').send({ tickets:1 });
+  assert.equal(response.status, 401);
+  assert.match(response.body.error, /log in/);
+});
+
+test('registration promotes an account only with the private bootstrap code', async () => {
+  const app = createApp({ query: async (_sql, params) => ({ rows:[{ id:'9', name:params[0], email:params[1], role:params[3] }] }) }, { jwtSecret: secret, adminBootstrapToken:'private-test-bootstrap-code' });
+  const regular = await request(app).post('/api/auth/register').send({ name:'Rae', email:'rae@example.com', password:'safe-password' });
+  assert.equal(regular.status, 201);
+  assert.equal(regular.body.user.role, 'user');
+  const admin = await request(app).post('/api/auth/register').send({ name:'Dev', email:'dev@example.com', password:'safe-password', adminKey:'private-test-bootstrap-code' });
+  assert.equal(admin.status, 201);
+  assert.equal(admin.body.user.role, 'admin');
+  const wrong = await request(app).post('/api/auth/register').send({ name:'Pat', email:'pat@example.com', password:'safe-password', adminKey:'wrong' });
+  assert.equal(wrong.body.user.role, 'user');
+});
+
+test('search returns a clear 400 for invalid filters without querying PostgreSQL', async () => {
+  const app = createApp({ query: async () => { throw new Error('invalid filter reached PostgreSQL'); } }, { jwtSecret: secret });
+  const response = await request(app).get('/api/events/search?minPrice=abc');
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /minPrice/);
+});
+
+test('search date end includes the full selected calendar day', async () => {
+  let queryText; let values;
+  const app = createApp({ query: async (sql, params) => { queryText=sql; values=params; return { rows:[] }; } }, { jwtSecret: secret });
+  const response = await request(app).get('/api/events/search?to=2027-04-10');
+  assert.equal(response.status, 200);
+  assert.match(queryText, /starts_at < \(\$1::date \+ INTERVAL '1 day'\)/);
+  assert.deepEqual(values, ['2027-04-10']);
+});
+
+test('malformed JSON and invalid IDs return client errors', async () => {
+  const app = createApp({ query: async () => ({ rows:[] }) }, { jwtSecret: secret });
+  const malformed = await request(app).post('/api/auth/register').set('Content-Type','application/json').send('{');
+  assert.equal(malformed.status, 400);
+  const invalidId = await request(app).get('/api/events/abc');
+  assert.equal(invalidId.status, 400);
+});
+
+test('admin event edits cannot reduce inventory below confirmed bookings', async () => {
+  const calls=[];
+  const client={
+    async query(sql){calls.push(sql);if(sql==='SELECT id FROM events WHERE id=$1 FOR UPDATE')return{rowCount:1,rows:[{id:'1'}]};if(sql.startsWith('SELECT COALESCE'))return{rowCount:1,rows:[{tickets:4}]};return{rowCount:0,rows:[]};},
+    release(){}
+  };
+  const pool={query:async()=>({rows:[{id:'7',name:'Admin',email:'admin@example.com',role:'admin'}]}),connect:async()=>client};
+  const app=createApp(pool,{jwtSecret:secret});
+  const token=jwt.sign({sub:'7'},secret);
+  const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${token}`).send({code:'EV-1',name:'Show',venue:'Hall',category:'Music',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:3});
+  assert.equal(response.status,409);
+  assert.match(response.body.error,/4 confirmed tickets/);
+  assert.ok(calls.includes('ROLLBACK'));
+  assert.ok(!calls.some(sql=>sql.startsWith('UPDATE events')));
+});
+
+test('events with booking records cannot be deleted', async () => {
+  const pool={query:async(sql)=>{if(sql.startsWith('SELECT id'))return{rows:[{id:'7',role:'admin'}]};const error=new Error('foreign key');error.code='23503';throw error;}};
+  const app=createApp(pool,{jwtSecret:secret});
+  const token=jwt.sign({sub:'7'},secret);
+  const response=await request(app).delete('/api/events/1').set('Authorization',`Bearer ${token}`);
+  assert.equal(response.status,409);
+  assert.match(response.body.error,/has bookings/);
+});

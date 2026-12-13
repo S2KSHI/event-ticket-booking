@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: health endpoint does not require authentication
+ok 1 - health endpoint does not require authentication
+  ---
+  duration_ms: 62.5096
+  type: 'test'
+  ...
+# Subtest: protected booking endpoint rejects a missing token
+ok 2 - protected booking endpoint rejects a missing token
+  ---
+  duration_ms: 42.8141
+  type: 'test'
+  ...
+# Subtest: registration promotes an account only with the private bootstrap code
+ok 3 - registration promotes an account only with the private bootstrap code
+  ---
+  duration_ms: 863.7602
+  type: 'test'
+  ...
+# Subtest: search returns a clear 400 for invalid filters without querying PostgreSQL
+ok 4 - search returns a clear 400 for invalid filters without querying PostgreSQL
+  ---
+  duration_ms: 56.7834
+  type: 'test'
+  ...
+# Subtest: search date end includes the full selected calendar day
+ok 5 - search date end includes the full selected calendar day
+  ---
+  duration_ms: 29.4792
+  type: 'test'
+  ...
+# Subtest: malformed JSON and invalid IDs return client errors
+ok 6 - malformed JSON and invalid IDs return client errors
+  ---
+  duration_ms: 30.0865
+  type: 'test'
+  ...
+# Subtest: admin event edits cannot reduce inventory below confirmed bookings
+ok 7 - admin event edits cannot reduce inventory below confirmed bookings
+  ---
+  duration_ms: 23.1182
+  type: 'test'
+  ...
+# Subtest: events with booking records cannot be deleted
+ok 8 - events with booking records cannot be deleted
+  ---
+  duration_ms: 25.1482
+  type: 'test'
+  ...
+# Subtest: accepts a valid ticket count within available seats
+ok 9 - accepts a valid ticket count within available seats
+  ---
+  duration_ms: 7.841
+  type: 'test'
+  ...
+# Subtest: rejects fractional and non-positive ticket counts
+ok 10 - rejects fractional and non-positive ticket counts
+  ---
+  duration_ms: 1.5281
+  type: 'test'
+  ...
+# Subtest: rejects booking more tickets than the available seats
+ok 11 - rejects booking more tickets than the available seats
+  ---
+  duration_ms: 1.7068
+  type: 'test'
+  ...
+# Subtest: rejects events that have already started
+ok 12 - rejects events that have already started
+  ---
+  duration_ms: 2.7343
+  type: 'test'
+  ...
+# Subtest: requires an event code, valid price, and whole non-negative seat count
+ok 13 - requires an event code, valid price, and whole non-negative seat count
+  ---
+  duration_ms: 1.2917
+  type: 'test'
+  ...
+# Subtest: rejects unsafe ticket and seat counts before the database can overflow
+ok 14 - rejects unsafe ticket and seat counts before the database can overflow
+  ---
+  duration_ms: 0.3288
+  type: 'test'
+  ...
+# Subtest: validates search ranges and rejects malformed or repeated filters
+ok 15 - validates search ranges and rejects malformed or repeated filters
+  ---
+  duration_ms: 1.3225
+  type: 'test'
+  ...
+# Subtest: registration validates field types and rejects malformed email addresses
+ok 16 - registration validates field types and rejects malformed email addresses
+  ---
+  duration_ms: 2.1203
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2388.5492

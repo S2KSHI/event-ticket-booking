@@ -1,0 +1,43 @@
+export class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+export function validateTicketRequest(tickets, seatsAvailable, startsAt, now = new Date()) {
+  if (!Number.isSafeInteger(tickets) || tickets < 1 || tickets > 2_147_483_647) throw new HttpError(400, 'Tickets must be a whole number of at least 1.');
+  if (new Date(startsAt) <= now) throw new HttpError(400, 'This event has already started and cannot be booked.');
+  if (tickets > seatsAvailable) throw new HttpError(409, `Only ${seatsAvailable} seat${seatsAvailable === 1 ? '' : 's'} remain.`);
+}
+
+export function validateEvent(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'An event object is required.');
+  const required = ['code', 'name', 'venue', 'category', 'startsAt'];
+  for (const field of required) if (typeof input[field] !== 'string' || !input[field].trim()) throw new HttpError(400, `${field} is required.`);
+  if (typeof input.price !== 'number' || !Number.isFinite(input.price) || input.price < 0 || input.price > 99_999_999.99) throw new HttpError(400, 'Price must be a number between 0 and 99,999,999.99.');
+  if (!Number.isSafeInteger(input.seatsAvailable) || input.seatsAvailable < 0 || input.seatsAvailable > 2_147_483_647) throw new HttpError(400, 'Seats available must be a whole number between 0 and 2,147,483,647.');
+  if (!Number.isFinite(new Date(input.startsAt).getTime())) throw new HttpError(400, 'A valid event date and time is required.');
+}
+
+export function validateSearchFilters(query) {
+  for (const field of ['q', 'category', 'from', 'to', 'minPrice', 'maxPrice']) {
+    if (query[field] !== undefined && typeof query[field] !== 'string') throw new HttpError(400, `${field} must be supplied once as a string.`);
+  }
+  for (const field of ['from', 'to']) {
+    if (query[field]) {
+      const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(query[field]);
+      const parsed = Date.parse(dateOnly ? `${query[field]}T00:00:00.000Z` : query[field]);
+      const valid = Number.isFinite(parsed) && (!dateOnly || new Date(parsed).toISOString().slice(0, 10) === query[field]);
+      if (!valid) throw new HttpError(400, `${field} must be a valid date or date-time.`);
+    }
+  }
+  for (const field of ['minPrice', 'maxPrice']) {
+    if (query[field] !== undefined && (!Number.isFinite(Number(query[field])) || Number(query[field]) < 0)) throw new HttpError(400, `${field} must be a non-negative number.`);
+  }
+  if (query.minPrice !== undefined && query.maxPrice !== undefined && Number(query.minPrice) > Number(query.maxPrice)) throw new HttpError(400, 'minPrice cannot be greater than maxPrice.');
+}
+
+export function validateRegistration({ name, email, password }) {
+  if (typeof name !== 'string' || !name.trim()) throw new HttpError(400, 'Name is required.');
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new HttpError(400, 'A valid email address is required.');
+  if (typeof password !== 'string' || password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
+  if (Buffer.byteLength(password, 'utf8') > 72) throw new HttpError(400, 'Password must be no more than 72 UTF-8 bytes.');
+}
