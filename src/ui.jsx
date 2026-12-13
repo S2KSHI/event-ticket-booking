@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 
+export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
+const label = value => value.charAt(0).toUpperCase() + value.slice(1);
+
 const money = value => new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 2,
 }).format(Number(value) || 0);
@@ -122,7 +125,7 @@ function EventCard({ event, user, onAuth, onRefresh, onBooked, onManage }) {
   return <>
     <article className="event-card">
       <div className={`event-art art-${category.replace(/[^a-z]/g, '')}`}>
-        <span className="art-icon">{category.includes('music') || category.includes('concert') ? '♫' : category.includes('food') ? '✳' : '✦'}</span>
+        <span className="art-icon">{({ concert: '♫', conference: '◎', sports: '⚑', theatre: '✦' })[category] ?? '✦'}</span>
         <span className="category-tag">{event.category}</span>
       </div>
       <div className="event-info">
@@ -185,12 +188,15 @@ function AdminForm({ event, mode, onDone, onClose }) {
       {mode === 'seats' ? <>
         <p className="muted">{event.name} currently has {event.seatsAvailable} seats available.</p>
         <label>Number of seats<input name="seats" type="number" min="1" max="2147483647" step="1" required /></label>
-      </> : fields.map(([name, label, type]) => <label key={name}>{label}
-        <input name={name} type={type} min={type === 'number' ? '0' : undefined}
+      </> : fields.map(([name, text, type]) => <label key={name}>{text}
+        {name === 'category' ? <select name="category" defaultValue={current.category ?? ''} required>
+          <option value="" disabled>Choose a category</option>
+          {CATEGORIES.map(item => <option key={item} value={item}>{label(item)}</option>)}
+        </select> : <input name={name} type={type} min={type === 'number' ? '0' : undefined}
           max={name === 'price' ? '99999999.99' : name === 'seatsAvailable' ? '2147483647' : undefined}
           step={name === 'price' ? '0.01' : name === 'seatsAvailable' ? '1' : undefined}
           defaultValue={current[name] ?? ''}
-          required={['code', 'name', 'venue', 'category', 'startsAt', 'price', 'seatsAvailable'].includes(name)} />
+          required={['code', 'name', 'venue', 'startsAt', 'price', 'seatsAvailable'].includes(name)} />}
       </label>)}
       {error && <div className="error" role="alert">{error}</div>}
       <button className="button primary full">{mode === 'edit' ? 'Save changes' : mode === 'seats' ? 'Add seats' : 'Publish event'}</button>
@@ -243,7 +249,7 @@ export default function App() {
   const filters = useMemo(() => {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
-    if (category !== 'All events') params.set('category', category);
+    if (category !== 'All events') params.set('category', category.toLowerCase());
     if (from) params.set('from', from);
     if (to) params.set('to', to);
     if (minPrice) params.set('minPrice', minPrice);
@@ -313,7 +319,7 @@ export default function App() {
     setAdminForm({ mode: action, event });
   }
 
-  const categories = ['All events', 'Music', 'Food & drink', 'Arts', 'Talks', 'Nightlife'];
+  const categories = ['All events', ...CATEGORIES.map(label)];
 
   return <>
     <nav className="nav">

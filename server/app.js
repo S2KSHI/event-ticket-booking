@@ -73,7 +73,7 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
     try { const { rows } = await pool.query(`SELECT ${eventFields} FROM events WHERE id=$1`, [req.params.id]); if (!rows[0]) throw new HttpError(404, 'Event not found.'); res.json(rows[0]); } catch (error) { next(error); }
   });
   app.post('/api/events', auth, admin, async (req, res, next) => {
-    try { validateEvent(req.body); const e=req.body; const { rows }=await pool.query(`INSERT INTO events(code,name,venue,category,starts_at,price,seats_available,description,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${eventFields}`, [e.code.trim(),e.name.trim(),e.venue.trim(),e.category.trim(),e.startsAt,e.price,e.seatsAvailable,e.description||'',e.imageUrl||'']); res.status(201).json(rows[0]); } catch(error) { next(error.code==='23505'?new HttpError(409,'That event code is already in use.'):error); }
+    try { validateEvent(req.body); const e=req.body; const { rows }=await pool.query(`INSERT INTO events(code,name,venue,category,starts_at,price,seats_available,description,image_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${eventFields}`, [e.code.trim(),e.name.trim(),e.venue.trim(),e.category.trim().toLowerCase(),e.startsAt,e.price,e.seatsAvailable,e.description||'',e.imageUrl||'']); res.status(201).json(rows[0]); } catch(error) { next(error.code==='23505'?new HttpError(409,'That event code is already in use.'):error); }
   });
   app.put('/api/events/:id', auth, admin, async (req, res, next) => {
     const client = await pool.connect();
@@ -85,7 +85,7 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
       if (!current.rowCount) throw new HttpError(404, 'Event not found.');
       const reserved = await client.query("SELECT COALESCE(SUM(tickets), 0)::int AS tickets FROM bookings WHERE event_id=$1 AND status='confirmed'", [req.params.id]);
       if (Number(e.seatsAvailable) < reserved.rows[0].tickets) throw new HttpError(409, `Seats available cannot be lower than the ${reserved.rows[0].tickets} confirmed tickets.`);
-      const { rows } = await client.query(`UPDATE events SET code=$1,name=$2,venue=$3,category=$4,starts_at=$5,price=$6,seats_available=$7,description=$8,image_url=$9 WHERE id=$10 RETURNING ${eventFields}`, [e.code.trim(), e.name.trim(), e.venue.trim(), e.category.trim(), e.startsAt, e.price, e.seatsAvailable, e.description || '', e.imageUrl || '', req.params.id]);
+      const { rows } = await client.query(`UPDATE events SET code=$1,name=$2,venue=$3,category=$4,starts_at=$5,price=$6,seats_available=$7,description=$8,image_url=$9 WHERE id=$10 RETURNING ${eventFields}`, [e.code.trim(), e.name.trim(), e.venue.trim(), e.category.trim().toLowerCase(), e.startsAt, e.price, e.seatsAvailable, e.description || '', e.imageUrl || '', req.params.id]);
       await client.query('COMMIT');
       res.json(rows[0]);
     } catch (error) {

@@ -2,6 +2,9 @@ export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+export const CATEGORIES = Object.freeze(['concert', 'conference', 'sports', 'theatre']);
+const categoryMessage = `category must be one of: ${CATEGORIES.join(', ')}.`;
+
 export function validateTicketRequest(tickets, seatsAvailable, startsAt, now = new Date()) {
   if (!Number.isSafeInteger(tickets) || tickets < 1 || tickets > 2_147_483_647) throw new HttpError(400, 'Tickets must be a whole number of at least 1.');
   if (new Date(startsAt) <= now) throw new HttpError(400, 'This event has already started and cannot be booked.');
@@ -12,6 +15,7 @@ export function validateEvent(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'An event object is required.');
   const required = ['code', 'name', 'venue', 'category', 'startsAt'];
   for (const field of required) if (typeof input[field] !== 'string' || !input[field].trim()) throw new HttpError(400, `${field} is required.`);
+  if (!CATEGORIES.includes(input.category.trim().toLowerCase())) throw new HttpError(400, categoryMessage);
   if (typeof input.price !== 'number' || !Number.isFinite(input.price) || input.price < 0 || input.price > 99_999_999.99) throw new HttpError(400, 'Price must be a number between 0 and 99,999,999.99.');
   if (!Number.isSafeInteger(input.seatsAvailable) || input.seatsAvailable < 0 || input.seatsAvailable > 2_147_483_647) throw new HttpError(400, 'Seats available must be a whole number between 0 and 2,147,483,647.');
   if (!Number.isFinite(new Date(input.startsAt).getTime())) throw new HttpError(400, 'A valid event date and time is required.');
@@ -21,6 +25,7 @@ export function validateSearchFilters(query) {
   for (const field of ['q', 'category', 'from', 'to', 'minPrice', 'maxPrice']) {
     if (query[field] !== undefined && typeof query[field] !== 'string') throw new HttpError(400, `${field} must be supplied once as a string.`);
   }
+  if (query.category && !CATEGORIES.includes(query.category.toLowerCase())) throw new HttpError(400, categoryMessage);
   for (const field of ['from', 'to']) {
     if (query[field]) {
       const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(query[field]);
