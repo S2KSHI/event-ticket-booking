@@ -1,6 +1,6 @@
 # Gather — Event Ticket Booking
 
-Gather is a full-stack event discovery and ticket booking app. The React single-page app lets visitors browse upcoming events, search by event name, venue, or category, create an account, book tickets, and manage cancellations. Admins can publish events and add seats. The REST API uses PostgreSQL for durable storage and enforces booking rules inside database transactions.
+Gather is a full-stack event discovery and ticket booking app. The React single-page app lets signed-in users browse upcoming events, search by event name, venue, or category, create an account, book tickets, and manage cancellations. Admins can publish events and add seats. The REST API uses PostgreSQL for durable storage and enforces booking rules inside database transactions.
 
 ## Stack
 
@@ -15,7 +15,7 @@ Gather is a full-stack event discovery and ticket booking app. The React single-
 1. Install Node.js 20+ and Docker Desktop (or use an existing PostgreSQL 14+ database). Make sure Docker Desktop is open and its engine says **Running**.
 2. Copy `.env.example` to `.env`. Replace `JWT_SECRET` and `ADMIN_BOOTSTRAP_TOKEN` with private random values (each at least 32 characters). You can generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. The example database URL matches the included local Compose service. Keep `.env` private; it is ignored by Git.
 3. Install packages: `npm.cmd install` in PowerShell (PowerShell may block the `npm.ps1` wrapper).
-4. Start PostgreSQL: `docker compose up -d postgres`. The first run downloads the database image and can take a while on a slow connection.
+4. Start PostgreSQL in Docker Desktop: `docker compose up -d --wait postgres`. The first run downloads the database image and can take a while on a slow connection. Data is stored in the named Docker volume `ticket-booking-data`, so it survives restarts and `docker compose down`; only `docker compose down -v` deletes it. On first start, `docker/initdb` also creates a separate `ticket_booking_test` database for the integration tests.
 5. Create the tables and add sample events: `npm.cmd run seed`
 6. Start the API and frontend: `npm.cmd run dev`
 7. Open [http://localhost:5173](http://localhost:5173). The API listens on port 4000; Vite proxies `/api` requests to it.
@@ -32,8 +32,8 @@ All routes are under `/api`. Authenticated routes accept `Authorization: Bearer 
 | --- | --- |
 | `POST /auth/register`, `POST /auth/login` | Register or log in; returns user and token |
 | `GET /auth/me` | Read the current signed-in user |
-| `GET /events`, `GET /events/search` | List or search upcoming events; accepts `q`, `category`, `from`, `to`, `minPrice`, `maxPrice` |
-| `GET /events/:id` | Read event details |
+| `GET /events`, `GET /events/search` | Signed in: list or search upcoming events; accepts `q`, `category`, `from`, `to`, `minPrice`, `maxPrice` |
+| `GET /events/:id` | Signed in: read event details |
 | `POST /events` | Admin: create event |
 | `PUT /events/:id`, `DELETE /events/:id` | Admin: update or delete event |
 | `POST /events/:id/add-seats` | Admin: add seats with `{ "seats": 50 }` |
@@ -41,10 +41,12 @@ All routes are under `/api`. Authenticated routes accept `Authorization: Bearer 
 | `GET /bookings/me` | List the signed-in user's bookings |
 | `POST /bookings/:id/cancel` | Cancel the owner's booking before the event starts |
 
-Event JSON uses `code`, `name`, `venue`, `category`, `startsAt` (ISO date/time), `price`, `seatsAvailable`, and optional `description` and `imageUrl`.
+Event JSON uses `code`, `name`, `venue`, `category` (one of `concert`, `conference`, `sports`, `theatre`), `startsAt` (ISO date/time), `price`, `seatsAvailable`, and optional `description` and `imageUrl`.
 
 ## Rules enforced
 
+- Every event route requires a valid JWT; creating, updating, deleting events and adding seats also require the admin role.
+- Categories are limited to concert, conference, sports and theatre.
 - Event codes are unique in PostgreSQL; duplicate codes return a clear conflict response.
 - Ticket counts must be whole numbers of at least one. The event row is locked during booking, so concurrent bookings cannot oversell seats. A failed booking rolls back without changing inventory.
 - Past or started events cannot be booked. Search and the event list show upcoming events only.
@@ -53,13 +55,15 @@ Event JSON uses `code`, `name`, `venue`, `category`, `startsAt` (ISO date/time),
 
 ## Tests and report
 
-Run `npm.cmd test` for the test suite. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.
+Run `npm.cmd test` for the test suite. It has fast unit tests (`server/domain.test.js`), HTTP tests with a stubbed database (`server/app.test.js`), and integration tests against real PostgreSQL (`server/integration.test.js`). The integration tests use `TEST_DATABASE_URL` (default: the Compose `ticket_booking_test` database), wipe that test database before each test, and are skipped if PostgreSQL is not running. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.
 
 ## Screenshots
 
 Add screenshots of the running app to `screenshots/` before submission and link them here. This environment did not provide an interactive browser session to capture trustworthy application screenshots.
 
 ## My AI Usage
+
+Claude Code (Claude Opus 5.5) was used later to set up this Git repository, add the event-category rule, protect event reads behind authentication, add PostgreSQL integration tests, wire the Docker Compose database (persistent volume, test database, healthcheck), and update this README. Those commits follow a red → green order and carry a `Co-Authored-By: Claude` trailer.
 
 ChatGPT (Codex) was used to interpret the supplied kata brief, create the initial project structure and UI, draft the API and database code, and write tests and setup documentation. Follow-up prompts were used to address PostgreSQL, transactional seat updates, authentication, and input validation. AI sped up the initial implementation; the code and its behavior still need a careful human review before assessment or deployment.
 
