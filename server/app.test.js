@@ -65,7 +65,7 @@ test('admin event edits cannot reduce inventory below confirmed bookings', async
   const pool={query:async()=>({rows:[{id:'7',name:'Admin',email:'admin@example.com',role:'admin'}]}),connect:async()=>client};
   const app=createApp(pool,{jwtSecret:secret});
   const token=jwt.sign({sub:'7'},secret);
-  const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${token}`).send({code:'EV-1',name:'Show',venue:'Hall',category:'Music',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:3});
+  const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${token}`).send({code:'EV-1',name:'Show',venue:'Hall',category:'concert',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:3});
   assert.equal(response.status,409);
   assert.match(response.body.error,/4 confirmed tickets/);
   assert.ok(calls.includes('ROLLBACK'));
