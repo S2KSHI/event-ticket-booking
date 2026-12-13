@@ -2,283 +2,283 @@ TAP version 13
 # Subtest: health endpoint does not require authentication
 ok 1 - health endpoint does not require authentication
   ---
-  duration_ms: 40.0704
+  duration_ms: 45.5332
   type: 'test'
   ...
 # Subtest: protected booking endpoint rejects a missing token
 ok 2 - protected booking endpoint rejects a missing token
   ---
-  duration_ms: 27.9038
+  duration_ms: 30.4688
   type: 'test'
   ...
 # Subtest: registration promotes an account only with the private bootstrap code
 ok 3 - registration promotes an account only with the private bootstrap code
   ---
-  duration_ms: 908.5618
+  duration_ms: 953.3975
   type: 'test'
   ...
 # Subtest: search returns a clear 400 for invalid filters without querying PostgreSQL
 ok 4 - search returns a clear 400 for invalid filters without querying PostgreSQL
   ---
-  duration_ms: 9.7072
+  duration_ms: 14.8158
   type: 'test'
   ...
 # Subtest: search date end includes the full selected calendar day
 ok 5 - search date end includes the full selected calendar day
   ---
-  duration_ms: 8.3316
+  duration_ms: 9.7796
   type: 'test'
   ...
 # Subtest: malformed JSON and invalid IDs return client errors
 ok 6 - malformed JSON and invalid IDs return client errors
   ---
-  duration_ms: 17.0552
+  duration_ms: 15.365
   type: 'test'
   ...
 # Subtest: admins can edit a mostly booked event: seatsAvailable is the remaining seats, not capacity
 ok 7 - admins can edit a mostly booked event: seatsAvailable is the remaining seats, not capacity
   ---
-  duration_ms: 10.088
+  duration_ms: 12.1694
   type: 'test'
   ...
 # Subtest: events with booking records cannot be deleted
 ok 8 - events with booking records cannot be deleted
   ---
-  duration_ms: 11.2088
+  duration_ms: 6.601
   type: 'test'
   ...
 # Subtest: event listing and search require a logged-in user
 ok 9 - event listing and search require a logged-in user
   ---
-  duration_ms: 17.0027
+  duration_ms: 13.8166
   type: 'test'
   ...
 # Subtest: responses carry security headers and hide the framework
 ok 10 - responses carry security headers and hide the framework
   ---
-  duration_ms: 8.5841
+  duration_ms: 3.9425
   type: 'test'
   ...
 # Subtest: CORS only allows the configured frontend origin
 ok 11 - CORS only allows the configured frontend origin
   ---
-  duration_ms: 11.6895
+  duration_ms: 12.6255
   type: 'test'
   ...
 # Subtest: auth endpoints are rate limited per client
 ok 12 - auth endpoints are rate limited per client
   ---
-  duration_ms: 850.626
+  duration_ms: 1120.7015
   type: 'test'
   ...
 # Subtest: the whole API is rate limited
 ok 13 - the whole API is rate limited
   ---
-  duration_ms: 9.1156
+  duration_ms: 47.9004
   type: 'test'
   ...
 # Subtest: a locked account is refused before the password is even checked
 ok 14 - a locked account is refused before the password is even checked
   ---
-  duration_ms: 3.3017
+  duration_ms: 24.2414
   type: 'test'
   ...
 # Subtest: tokens without the expected issuer and audience are rejected
 ok 15 - tokens without the expected issuer and audience are rejected
   ---
-  duration_ms: 6.8499
+  duration_ms: 35.2176
   type: 'test'
   ...
 # Subtest: search treats % and _ in the text query literally
 ok 16 - search treats % and _ in the text query literally
   ---
-  duration_ms: 9.7572
+  duration_ms: 17.1572
   type: 'test'
   ...
 # Subtest: accepts a valid ticket count within available seats
 ok 17 - accepts a valid ticket count within available seats
   ---
-  duration_ms: 2.0526
+  duration_ms: 2.331
   type: 'test'
   ...
 # Subtest: rejects fractional and non-positive ticket counts
 ok 18 - rejects fractional and non-positive ticket counts
   ---
-  duration_ms: 2.4162
+  duration_ms: 1.2399
   type: 'test'
   ...
 # Subtest: rejects booking more tickets than the available seats
 ok 19 - rejects booking more tickets than the available seats
   ---
-  duration_ms: 0.2396
+  duration_ms: 0.3665
   type: 'test'
   ...
 # Subtest: rejects events that have already started
 ok 20 - rejects events that have already started
   ---
-  duration_ms: 0.2481
+  duration_ms: 0.2926
   type: 'test'
   ...
 # Subtest: requires an event code, valid price, and whole non-negative seat count
 ok 21 - requires an event code, valid price, and whole non-negative seat count
   ---
-  duration_ms: 0.6611
+  duration_ms: 1.2701
   type: 'test'
   ...
 # Subtest: accepts only the concert, conference, sports and theatre categories
 ok 22 - accepts only the concert, conference, sports and theatre categories
   ---
-  duration_ms: 1.605
+  duration_ms: 12.886
   type: 'test'
   ...
 # Subtest: search rejects an unknown category filter
 ok 23 - search rejects an unknown category filter
   ---
-  duration_ms: 0.3617
+  duration_ms: 2.3701
   type: 'test'
   ...
 # Subtest: rejects unsafe ticket and seat counts before the database can overflow
 ok 24 - rejects unsafe ticket and seat counts before the database can overflow
   ---
-  duration_ms: 0.3191
+  duration_ms: 1.055
   type: 'test'
   ...
 # Subtest: validates search ranges and rejects malformed or repeated filters
 ok 25 - validates search ranges and rejects malformed or repeated filters
   ---
-  duration_ms: 0.5971
+  duration_ms: 0.7889
   type: 'test'
   ...
 # Subtest: registration validates field types and rejects malformed email addresses
 ok 26 - registration validates field types and rejects malformed email addresses
   ---
-  duration_ms: 0.5799
+  duration_ms: 0.6754
   type: 'test'
   ...
 # Subtest: event text fields have length limits and image URLs must be http(s)
 ok 27 - event text fields have length limits and image URLs must be http(s)
   ---
-  duration_ms: 0.5602
+  duration_ms: 0.6756
   type: 'test'
   ...
 # Subtest: registration limits name and email length
 ok 28 - registration limits name and email length
   ---
-  duration_ms: 0.2761
+  duration_ms: 0.3344
   type: 'test'
   ...
 # Subtest: login returns a token for valid credentials and rejects a wrong password
 ok 29 - login returns a token for valid credentials and rejects a wrong password
   ---
-  duration_ms: 130.418
+  duration_ms: 153.3863
   type: 'test'
   ...
 # Subtest: five wrong passwords lock the account, even against the right password
 ok 30 - five wrong passwords lock the account, even against the right password
   ---
-  duration_ms: 160.2067
+  duration_ms: 159.1996
   type: 'test'
   ...
 # Subtest: passwords are stored only as bcrypt hashes
 ok 31 - passwords are stored only as bcrypt hashes
   ---
-  duration_ms: 48.0133
+  duration_ms: 50.4881
   type: 'test'
   ...
 # Subtest: only admins can create, update and delete events
 ok 32 - only admins can create, update and delete events
   ---
-  duration_ms: 107.7599
+  duration_ms: 129.7065
   type: 'test'
   ...
 # Subtest: an admin can rename an event after most of its seats are booked
 ok 33 - an admin can rename an event after most of its seats are booked
   ---
-  duration_ms: 100.0877
+  duration_ms: 103.6661
   type: 'test'
   ...
 # Subtest: rejects a duplicate event code on create and on update
 ok 34 - rejects a duplicate event code on create and on update
   ---
-  duration_ms: 110.4209
+  duration_ms: 155.2331
   type: 'test'
   ...
 # Subtest: booking reduces seats and stores the total price at booking time
 ok 35 - booking reduces seats and stores the total price at booking time
   ---
-  duration_ms: 124.6533
+  duration_ms: 145.5483
   type: 'test'
   ...
 # Subtest: invalid ticket requests are rejected and leave seats unchanged
 ok 36 - invalid ticket requests are rejected and leave seats unchanged
   ---
-  duration_ms: 123.7183
+  duration_ms: 169.7577
   type: 'test'
   ...
 # Subtest: events that have already started cannot be booked
 ok 37 - events that have already started cannot be booked
   ---
-  duration_ms: 74.9722
+  duration_ms: 74.1078
   type: 'test'
   ...
 # Subtest: only the owner can cancel, cancelling returns seats, and a booking cannot be cancelled twice
 ok 38 - only the owner can cancel, cancelling returns seats, and a booking cannot be cancelled twice
   ---
-  duration_ms: 128.964
+  duration_ms: 182.5926
   type: 'test'
   ...
 # Subtest: bookings cannot be cancelled once the event has started
 ok 39 - bookings cannot be cancelled once the event has started
   ---
-  duration_ms: 92.7446
+  duration_ms: 97.0154
   type: 'test'
   ...
 # Subtest: admins can add seats; regular users cannot
 ok 40 - admins can add seats; regular users cannot
   ---
-  duration_ms: 71.8645
+  duration_ms: 90.6857
   type: 'test'
   ...
 # Subtest: search filters by name, venue, category, date range and price range
 ok 41 - search filters by name, venue, category, date range and price range
   ---
-  duration_ms: 102.0226
+  duration_ms: 176.2422
   type: 'test'
   ...
 # Subtest: rate limiter allows up to max requests per window, then answers 429
 ok 42 - rate limiter allows up to max requests per window, then answers 429
   ---
-  duration_ms: 1.223
+  duration_ms: 2.2351
   type: 'test'
   ...
 # Subtest: rate limiter counts each client separately and resets after the window
 ok 43 - rate limiter counts each client separately and resets after the window
   ---
-  duration_ms: 0.2037
+  duration_ms: 0.2557
   type: 'test'
   ...
 # Subtest: an account is locked only while locked_until is in the future
 ok 44 - an account is locked only while locked_until is in the future
   ---
-  duration_ms: 0.3417
+  duration_ms: 0.3497
   type: 'test'
   ...
 # Subtest: access tokens are HS256, short-lived, and bound to issuer and audience
 ok 45 - access tokens are HS256, short-lived, and bound to issuer and audience
   ---
-  duration_ms: 4.2822
+  duration_ms: 5.0433
   type: 'test'
   ...
 # Subtest: tokens with a wrong issuer, an unsigned header or another secret are rejected
 ok 46 - tokens with a wrong issuer, an unsigned header or another secret are rejected
   ---
-  duration_ms: 1.3569
+  duration_ms: 1.7137
   type: 'test'
   ...
 # Subtest: security headers block sniffing, framing, referrers and caching
 ok 47 - security headers block sniffing, framing, referrers and caching
   ---
-  duration_ms: 0.2322
+  duration_ms: 0.2366
   type: 'test'
   ...
 1..47
@@ -289,4 +289,4 @@ ok 47 - security headers block sniffing, framing, referrers and caching
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2465.0899
+# duration_ms 3479.1981

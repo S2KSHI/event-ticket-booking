@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
-import { createRateLimiter, isLocked, lockoutMessage, signAccessToken, verifyAccessToken, securityHeaders } from './security.js';
+import { createRateLimiter, isLocked, lockoutMessage, signAccessToken, verifyAccessToken, securityHeaders } from './security.ts';
 
 const secret = 'unit-test-secret-that-is-at-least-32-chars';
 

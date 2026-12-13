@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HttpError, CATEGORIES, validateEvent, validateTicketRequest, validateSearchFilters, validateRegistration } from './domain.js';
+import { HttpError, CATEGORIES, validateEvent, validateTicketRequest, validateSearchFilters, validateRegistration } from './domain.ts';
 
 const future = new Date(Date.now() + 86_400_000).toISOString();
 test('accepts a valid ticket count within available seats', () => assert.doesNotThrow(() => validateTicketRequest(2, 4, future)));

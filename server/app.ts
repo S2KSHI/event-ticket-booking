@@ -1,9 +1,12 @@
 import express from 'express';
+import type { Express, Request, Response, NextFunction } from 'express';
+import type { Pool } from 'pg';
+import type { RateLimit, User } from './types.ts';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import { timingSafeEqual } from 'node:crypto';
-import { HttpError, validateEvent, validateTicketRequest, validateSearchFilters, validateRegistration } from './domain.js';
-import { createRateLimiter, isLocked, lockoutMessage, signAccessToken, verifyAccessToken, securityHeaders, LOCKOUT_POLICY } from './security.js';
+import { HttpError, validateEvent, validateTicketRequest, validateSearchFilters, validateRegistration } from './domain.ts';
+import { createRateLimiter, isLocked, lockoutMessage, signAccessToken, verifyAccessToken, securityHeaders, LOCKOUT_POLICY } from './security.ts';
 
 const eventFields = `id, code, name, venue, category, starts_at AS "startsAt", price::float AS price,
   seats_available AS "seatsAvailable", description, image_url AS "imageUrl"`;
@@ -14,18 +17,30 @@ const DEFAULT_RATE_LIMITS = Object.freeze({
 });
 
 /** Escapes LIKE/ILIKE wildcards so user text is matched literally. */
-const escapeLike = text => text.replace(/[\\%_]/g, ch => `\\${ch}`);
+const escapeLike = (text: string): string => text.replace(/[\\%_]/g, ch => `\\${ch}`);
 
-export function createApp(pool, {
+/** Options for createApp; every value has a production default read from the environment. */
+export interface AppOptions {
+  jwtSecret?: string;
+  adminBootstrapToken?: string;
+  allowedOrigins?: string[];
+  rateLimits?: { api?: Partial<RateLimit>; auth?: Partial<RateLimit> };
+  bcryptRounds?: number;
+}
+
+/** Builds the Express app. The database pool is injected so tests can pass a stub (Dependency Inversion). */
+export function createApp(pool: Pick<Pool, 'query'> & Partial<Pick<Pool, 'connect'>>, {
   jwtSecret = process.env.JWT_SECRET,
   adminBootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN,
   allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(o => o.trim()).filter(Boolean),
   rateLimits = {},
   bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 12,
-} = {}) {
+}: AppOptions = {}): Express {
+  if (!jwtSecret) throw new Error('A JWT secret is required.');
+  const secret: string = jwtSecret;
   const limits = { api: { ...DEFAULT_RATE_LIMITS.api, ...rateLimits.api }, auth: { ...DEFAULT_RATE_LIMITS.auth, ...rateLimits.auth } };
   // Compared against when the email is unknown, so a login takes the same time whether or not the account exists.
-  let dummyHash;
+  let dummyHash: string | undefined;
   const getDummyHash = async () => (dummyHash ??= await bcrypt.hash('timing-equaliser-password', bcryptRounds));
   const app = express();
   app.disable('x-powered-by');
@@ -40,17 +55,17 @@ export function createApp(pool, {
     next();
   });
 
-  const auth = async (req, _res, next) => {
+  const auth = async (req: Request & { user?: User }, _res: Response, next: NextFunction) => {
     try {
       const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
       if (!token) throw new HttpError(401, 'Please log in to continue.');
-      const claims = verifyAccessToken(token, jwtSecret);
+      const claims = verifyAccessToken(token, secret);
       const { rows } = await pool.query('SELECT id, name, email, role FROM users WHERE id = $1', [claims.sub]);
       if (!rows[0]) throw new HttpError(401, 'Your session is no longer valid.');
       req.user = rows[0]; next();
     } catch (error) { next(error instanceof HttpError ? error : error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError' || error.name === 'NotBeforeError' ? new HttpError(401, 'Please log in to continue.') : error); }
   };
-  const admin = (req, _res, next) => req.user.role === 'admin' ? next() : next(new HttpError(403, 'Admin access is required.'));
+  const admin = (req: Request & { user?: User }, _res: Response, next: NextFunction) => req.user?.role === 'admin' ? next() : next(new HttpError(403, 'Admin access is required.'));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.post('/api/auth/register', authLimiter, async (req, res, next) => {
@@ -60,7 +75,7 @@ export function createApp(pool, {
       const role = adminBootstrapToken && typeof adminKey === 'string' && sameSecret(adminKey, adminBootstrapToken) ? 'admin' : 'user';
       const { rows } = await pool.query('INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,name,email,role', [name.trim(), email.trim().toLowerCase(), await bcrypt.hash(password, bcryptRounds), role]);
       const user = rows[0];
-      res.status(201).json({ user, token: signAccessToken(user.id, jwtSecret) });
+      res.status(201).json({ user, token: signAccessToken(user.id, secret) });
     } catch (error) { next(error.code === '23505' ? new HttpError(409, 'An account with this email already exists.') : error); }
   });
   app.post('/api/auth/login', authLimiter, async (req, res, next) => {
@@ -87,7 +102,7 @@ export function createApp(pool, {
       }
       if (account.failed_login_attempts || account.locked_until) await pool.query('UPDATE users SET failed_login_attempts=0, locked_until=NULL WHERE id=$1', [account.id]);
       const { password_hash, failed_login_attempts, locked_until, ...user } = account;
-      res.json({ user, token: signAccessToken(user.id, jwtSecret) });
+      res.json({ user, token: signAccessToken(user.id, secret) });
     } catch (error) { next(error); }
   });
   app.get('/api/auth/me', auth, (req, res) => res.json(req.user));
@@ -157,7 +172,7 @@ export function createApp(pool, {
   return app;
 }
 
-function sameSecret(candidate, expected) {
+function sameSecret(candidate: string, expected: string): boolean {
   const left = Buffer.from(candidate);
   const right = Buffer.from(expected);
   return left.length === right.length && timingSafeEqual(left, right);

@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { pool, initializeDatabase } from './db.js';
+import { pool, initializeDatabase } from './db.ts';
 
 await initializeDatabase();
 const events = [

@@ -1,6 +1,6 @@
 import 'dotenv/config';
-import { pool, initializeDatabase } from './db.js';
-import { createApp } from './app.js';
+import { pool, initializeDatabase } from './db.ts';
+import { createApp } from './app.ts';
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-')) {
   throw new Error('Set a private JWT_SECRET of at least 32 characters in .env before starting the API.');

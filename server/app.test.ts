@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { createApp } from './app.js';
-import { signAccessToken } from './security.js';
+import { createApp } from './app.ts';
+import { signAccessToken } from './security.ts';
 
 const secret = 'test-only-secret-that-is-long-enough-for-jwt';
 const userToken = () => signAccessToken('5', secret);

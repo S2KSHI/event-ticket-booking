@@ -1,20 +1,24 @@
+import type { Category, EventInput, RegistrationInput, SearchFilters } from './types.ts';
+
+/** An error that maps directly to an HTTP status code and a user-facing message. */
 export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-export const CATEGORIES = Object.freeze(['concert', 'conference', 'sports', 'theatre']);
+export const CATEGORIES: readonly Category[] = Object.freeze(['concert', 'conference', 'sports', 'theatre']);
 const categoryMessage = `category must be one of: ${CATEGORIES.join(', ')}.`;
 
 /** Maximum lengths for free-text fields, so a single request cannot store unbounded data. */
 const EVENT_TEXT_LIMITS = Object.freeze({ code: 40, name: 150, venue: 150, description: 2000, imageUrl: 2048 });
 
-export function validateTicketRequest(tickets, seatsAvailable, startsAt, now = new Date()) {
+export function validateTicketRequest(tickets: unknown, seatsAvailable: number, startsAt: string | Date, now: Date = new Date()): asserts tickets is number {
   if (!Number.isSafeInteger(tickets) || tickets < 1 || tickets > 2_147_483_647) throw new HttpError(400, 'Tickets must be a whole number of at least 1.');
   if (new Date(startsAt) <= now) throw new HttpError(400, 'This event has already started and cannot be booked.');
   if (tickets > seatsAvailable) throw new HttpError(409, `Only ${seatsAvailable} seat${seatsAvailable === 1 ? '' : 's'} remain.`);
 }
 
-export function validateEvent(input) {
+export function validateEvent(input: unknown): asserts input is EventInput {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'An event object is required.');
   const required = ['code', 'name', 'venue', 'category', 'startsAt'];
   for (const field of required) if (typeof input[field] !== 'string' || !input[field].trim()) throw new HttpError(400, `${field} is required.`);
@@ -29,7 +33,7 @@ export function validateEvent(input) {
   if (!Number.isFinite(new Date(input.startsAt).getTime())) throw new HttpError(400, 'A valid event date and time is required.');
 }
 
-export function validateSearchFilters(query) {
+export function validateSearchFilters(query: Record<string, unknown> & SearchFilters): void {
   for (const field of ['q', 'category', 'from', 'to', 'minPrice', 'maxPrice']) {
     if (query[field] !== undefined && typeof query[field] !== 'string') throw new HttpError(400, `${field} must be supplied once as a string.`);
   }
@@ -48,7 +52,7 @@ export function validateSearchFilters(query) {
   if (query.minPrice !== undefined && query.maxPrice !== undefined && Number(query.minPrice) > Number(query.maxPrice)) throw new HttpError(400, 'minPrice cannot be greater than maxPrice.');
 }
 
-export function validateRegistration({ name, email, password }) {
+export function validateRegistration({ name, email, password }: RegistrationInput): void {
   if (typeof name !== 'string' || !name.trim()) throw new HttpError(400, 'Name is required.');
   if (name.trim().length > 100) throw new HttpError(400, 'Name must be at most 100 characters.');
   if (typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new HttpError(400, 'A valid email address is required.');

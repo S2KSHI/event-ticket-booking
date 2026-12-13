@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "node --watch server/index.js",
+    "dev:api": "node --watch server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
-    "start": "node server/index.js",
+    "start": "node server/index.ts",
     "test": "node --test",
     "test:report": "node --test --test-reporter=tap > test-report.txt 2>&1",
-    "seed": "node server/seed.js"
+    "seed": "node server/seed.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -33,5 +34,8 @@
     "supertest": "^7.1.4",
     "tailwindcss": "^4.1.11",
     "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }

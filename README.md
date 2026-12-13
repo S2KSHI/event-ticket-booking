@@ -4,7 +4,7 @@ Gather is a full-stack event discovery and ticket booking app. The React single-
 
 ## Stack
 
-- Node.js 20+ and Express 5 REST API
+- **TypeScript** on Node.js 22.18+ (runs `.ts` natively via type stripping — no build step) with Express 5 REST API
 - PostgreSQL 17 database
 - React 19, Vite, Tailwind CSS 4
 - JWT sessions and bcrypt password hashing
@@ -12,7 +12,7 @@ Gather is a full-stack event discovery and ticket booking app. The React single-
 
 ## Run locally
 
-1. Install Node.js 20+ and Docker Desktop (or use an existing PostgreSQL 14+ database). Make sure Docker Desktop is open and its engine says **Running**.
+1. Install Node.js 22.18+ (24 recommended) and Docker Desktop (or use an existing PostgreSQL 14+ database). Make sure Docker Desktop is open and its engine says **Running**.
 2. Copy `.env.example` to `.env`. Replace `JWT_SECRET` and `ADMIN_BOOTSTRAP_TOKEN` with private random values (each at least 32 characters). You can generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. The example database URL matches the included local Compose service. Keep `.env` private; it is ignored by Git.
 3. Install packages: `npm.cmd install` in PowerShell (PowerShell may block the `npm.ps1` wrapper).
 4. Start PostgreSQL in Docker Desktop: `docker compose up -d --wait postgres`. The first run downloads the database image and can take a while on a slow connection. Data is stored in the named Docker volume `ticket-booking-data`, so it survives restarts and `docker compose down`; only `docker compose down -v` deletes it. On first start, `docker/initdb` also creates a separate `ticket_booking_test` database for the integration tests.
@@ -68,9 +68,22 @@ Event JSON uses `code`, `name`, `venue`, `category` (one of `concert`, `conferen
 - **Google sign-in (OAuth 2.0 with PKCE)** and server-side logout (token revocation via `users.token_version`). The database columns and the `google-auth-library` dependency are in place; the routes are not enabled yet.
 - An httpOnly-cookie session with CSRF protection instead of a token in `localStorage`.
 
+## Backend structure (TypeScript)
+
+| File | Responsibility |
+| --- | --- |
+| `server/types.ts` | Shared domain types (Event, Booking, User, Category…) |
+| `server/domain.ts` | Pure business rules and validation (no I/O) |
+| `server/security.ts` | Rate limiting, account lockout, JWT, security headers |
+| `server/app.ts` | Express routes; the DB pool is injected so tests can stub it |
+| `server/db.ts`, `server/schema.sql` | PostgreSQL pool and idempotent schema |
+| `server/index.ts`, `server/seed.ts` | Entry point and sample data |
+
+Optional static type check: `npm.cmd i -D typescript @types/node @types/express @types/pg @types/jsonwebtoken @types/bcryptjs @types/cors` then `npm.cmd run typecheck`.
+
 ## Tests and report
 
-Run `npm.cmd test` for the test suite. It has fast unit tests (`server/domain.test.js`), HTTP tests with a stubbed database (`server/app.test.js`), and integration tests against real PostgreSQL (`server/integration.test.js`). The integration tests use `TEST_DATABASE_URL` (default: the Compose `ticket_booking_test` database), wipe that test database before each test, and are skipped if PostgreSQL is not running. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.
+Run `npm.cmd test` for the test suite. It has fast unit tests (`server/domain.test.ts`), HTTP tests with a stubbed database (`server/app.test.ts`), and integration tests against real PostgreSQL (`server/integration.test.ts`). The integration tests use `TEST_DATABASE_URL` (default: the Compose `ticket_booking_test` database), wipe that test database before each test, and are skipped if PostgreSQL is not running. The included `test-report.txt` records the current results; regenerate it with `npm.cmd run test:report` after changes.
 
 ## Screenshots
 

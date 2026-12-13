@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import request from 'supertest';
-import { createApp } from './app.js';
+import { createApp } from './app.ts';
 
 const url = process.env.TEST_DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/ticket_booking_test';
 const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: 2000 });
