@@ -17,7 +17,9 @@ async function api(path, options = {}) {
       ...options.headers,
     },
   });
-  const body = response.status === 204 ? null : await response.json();
+  const body = response.status === 204 ? null : await response.json().catch(() => null);
+  // An expired or revoked token: forget it and let the app return to the signed-out state.
+  if (response.status === 401 && token) { localStorage.removeItem('token'); window.dispatchEvent(new Event('auth:expired')); }
   if (!response.ok) throw new Error(body?.error || 'Request failed. Please try again.');
   return body;
 }
@@ -271,6 +273,11 @@ export default function App() {
   }
 
   useEffect(() => { loadEvents(); }, [filters, user]);
+  useEffect(() => {
+    const onExpired = () => { setUser(null); setNotice('Your session has ended. Please sign in again.'); };
+    window.addEventListener('auth:expired', onExpired);
+    return () => window.removeEventListener('auth:expired', onExpired);
+  }, []);
   useEffect(() => {
     if (localStorage.getItem('token')) api('/auth/me').then(setUser).catch(() => { localStorage.removeItem('token'); setLoading(false); });
     else setLoading(false);

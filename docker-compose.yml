@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: ticket_booking
     ports:
-      - "5432:5432"
+      # Bound to this computer only, so other devices on the network cannot reach the database.
+      - "127.0.0.1:5432:5432"
     volumes:
       # Named volume: data survives container restarts and `docker compose down` (only `down -v` deletes it).
       - ticket-booking-data:/var/lib/postgresql/data

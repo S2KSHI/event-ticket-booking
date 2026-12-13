@@ -10,7 +10,10 @@ import { createApp } from './app.js';
 const url = process.env.TEST_DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/ticket_booking_test';
 const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: 2000 });
 const adminBootstrapToken = 'integration-admin-bootstrap-code';
-const app = createApp(pool, { jwtSecret: 'integration-test-secret-at-least-32-chars', adminBootstrapToken });
+const app = createApp(pool, {
+  jwtSecret: 'integration-test-secret-at-least-32-chars', adminBootstrapToken, bcryptRounds: 4,
+  rateLimits: { api: { max: 100_000 }, auth: { max: 100_000 } }, // rate limiting has its own unit tests
+});
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
 
 let available = true;
@@ -49,6 +52,26 @@ it('login returns a token for valid credentials and rejects a wrong password', a
   assert.ok(ok.body.token);
   const bad = await request(app).post('/api/auth/login').send({ email: 'alice@example.com', password: 'wrong-password' });
   assert.equal(bad.status, 401);
+});
+
+it('five wrong passwords lock the account, even against the right password', async () => {
+  for (let i = 0; i < 4; i++) {
+    assert.equal((await request(app).post('/api/auth/login').send({ email: 'bob@example.com', password: 'not-his-password' })).status, 401);
+  }
+  const fifth = await request(app).post('/api/auth/login').send({ email: 'bob@example.com', password: 'not-his-password' });
+  assert.equal(fifth.status, 423);
+  const correct = await request(app).post('/api/auth/login').send({ email: 'bob@example.com', password: 'password123' });
+  assert.equal(correct.status, 423, 'locked accounts refuse even the correct password');
+
+  await pool.query("UPDATE users SET locked_until = NOW() - INTERVAL '1 second' WHERE email = 'bob@example.com'");
+  const afterLock = await request(app).post('/api/auth/login').send({ email: 'bob@example.com', password: 'password123' });
+  assert.equal(afterLock.status, 200);
+});
+
+it('passwords are stored only as bcrypt hashes', async () => {
+  const { rows } = await pool.query("SELECT password_hash FROM users WHERE email = 'alice@example.com'");
+  assert.match(rows[0].password_hash, /^\$2[aby]\$/);
+  assert.ok(!rows[0].password_hash.includes('password123'));
 });
 
 it('only admins can create, update and delete events', async () => {

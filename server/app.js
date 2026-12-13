@@ -1,17 +1,40 @@
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { timingSafeEqual } from 'node:crypto';
 import { HttpError, validateEvent, validateTicketRequest, validateSearchFilters, validateRegistration } from './domain.js';
+import { createRateLimiter, isLocked, lockoutMessage, signAccessToken, verifyAccessToken, securityHeaders, LOCKOUT_POLICY } from './security.js';
 
 const eventFields = `id, code, name, venue, category, starts_at AS "startsAt", price::float AS price,
   seats_available AS "seatsAvailable", description, image_url AS "imageUrl"`;
 
-export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN } = {}) {
+const DEFAULT_RATE_LIMITS = Object.freeze({
+  api: { windowMs: 15 * 60_000, max: 300 },  // every /api request, per IP
+  auth: { windowMs: 15 * 60_000, max: 10 },  // register + login attempts, per IP (slows password guessing)
+});
+
+/** Escapes LIKE/ILIKE wildcards so user text is matched literally. */
+const escapeLike = text => text.replace(/[\\%_]/g, ch => `\\${ch}`);
+
+export function createApp(pool, {
+  jwtSecret = process.env.JWT_SECRET,
+  adminBootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN,
+  allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(o => o.trim()).filter(Boolean),
+  rateLimits = {},
+  bcryptRounds = Number(process.env.BCRYPT_ROUNDS) || 12,
+} = {}) {
+  const limits = { api: { ...DEFAULT_RATE_LIMITS.api, ...rateLimits.api }, auth: { ...DEFAULT_RATE_LIMITS.auth, ...rateLimits.auth } };
+  // Compared against when the email is unknown, so a login takes the same time whether or not the account exists.
+  let dummyHash;
+  const getDummyHash = async () => (dummyHash ??= await bcrypt.hash('timing-equaliser-password', bcryptRounds));
   const app = express();
-  app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
-  app.use(express.json());
+  app.disable('x-powered-by');
+  if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY); // set when behind a reverse proxy so req.ip is the real client
+  app.use(securityHeaders);
+  app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigins.includes(origin) ? origin || false : false) }));
+  app.use('/api', createRateLimiter(limits.api));
+  const authLimiter = createRateLimiter({ ...limits.auth, message: 'Too many sign-in attempts from this network. Please wait and try again.' });
+  app.use(express.json({ limit: '10kb' }));
   app.param('id', (req, _res, next, id) => {
     if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9_223_372_036_854_775_807n) return next(new HttpError(400, 'ID must be a positive integer.'));
     next();
@@ -21,33 +44,50 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
     try {
       const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
       if (!token) throw new HttpError(401, 'Please log in to continue.');
-      const claims = jwt.verify(token, jwtSecret);
+      const claims = verifyAccessToken(token, jwtSecret);
       const { rows } = await pool.query('SELECT id, name, email, role FROM users WHERE id = $1', [claims.sub]);
       if (!rows[0]) throw new HttpError(401, 'Your session is no longer valid.');
       req.user = rows[0]; next();
-    } catch (error) { next(error instanceof jwt.JsonWebTokenError ? new HttpError(401, 'Please log in to continue.') : error); }
+    } catch (error) { next(error instanceof HttpError ? error : error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError' || error.name === 'NotBeforeError' ? new HttpError(401, 'Please log in to continue.') : error); }
   };
   const admin = (req, _res, next) => req.user.role === 'admin' ? next() : next(new HttpError(403, 'Admin access is required.'));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.post('/api/auth/register', async (req, res, next) => {
+  app.post('/api/auth/register', authLimiter, async (req, res, next) => {
     try {
       const { name, email, password, adminKey } = req.body || {};
       validateRegistration({ name, email, password });
       const role = adminBootstrapToken && typeof adminKey === 'string' && sameSecret(adminKey, adminBootstrapToken) ? 'admin' : 'user';
-      const { rows } = await pool.query('INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,name,email,role', [name.trim(), email.trim().toLowerCase(), await bcrypt.hash(password, 10), role]);
+      const { rows } = await pool.query('INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,name,email,role', [name.trim(), email.trim().toLowerCase(), await bcrypt.hash(password, bcryptRounds), role]);
       const user = rows[0];
-      res.status(201).json({ user, token: jwt.sign({ sub: String(user.id) }, jwtSecret, { expiresIn: '7d' }) });
+      res.status(201).json({ user, token: signAccessToken(user.id, jwtSecret) });
     } catch (error) { next(error.code === '23505' ? new HttpError(409, 'An account with this email already exists.') : error); }
   });
-  app.post('/api/auth/login', async (req, res, next) => {
+  app.post('/api/auth/login', authLimiter, async (req, res, next) => {
     try {
       const { email, password } = req.body || {};
       if (typeof email !== 'string' || !email.trim() || typeof password !== 'string') throw new HttpError(400, 'Email and password are required.');
-      const { rows } = await pool.query('SELECT id,name,email,role,password_hash FROM users WHERE email=$1', [String(email || '').trim().toLowerCase()]);
-      if (!rows[0] || !await bcrypt.compare(password || '', rows[0].password_hash)) throw new HttpError(401, 'Email or password is incorrect.');
-      const { password_hash, ...user } = rows[0];
-      res.json({ user, token: jwt.sign({ sub: String(user.id) }, jwtSecret, { expiresIn: '7d' }) });
+      const { rows } = await pool.query('SELECT id,name,email,role,password_hash,failed_login_attempts,locked_until FROM users WHERE email=$1', [email.trim().toLowerCase()]);
+      const account = rows[0];
+      // Account lockout: refuse before checking the password, so guessing during a lock is pointless.
+      if (account && isLocked(account.locked_until)) throw new HttpError(423, lockoutMessage(account.locked_until));
+      const passwordOk = await bcrypt.compare(password, account?.password_hash ?? await getDummyHash());
+      if (!account || !passwordOk) {
+        if (account) {
+          // Count the failure atomically; on reaching the limit, lock the account and reset the counter.
+          const { rows: [state] } = await pool.query(
+            `UPDATE users SET
+               locked_until = CASE WHEN failed_login_attempts + 1 >= $2 THEN NOW() + make_interval(mins => $3) ELSE locked_until END,
+               failed_login_attempts = CASE WHEN failed_login_attempts + 1 >= $2 THEN 0 ELSE failed_login_attempts + 1 END
+             WHERE id = $1 RETURNING locked_until`,
+            [account.id, LOCKOUT_POLICY.maxAttempts, LOCKOUT_POLICY.lockMinutes]);
+          if (state && isLocked(state.locked_until)) throw new HttpError(423, lockoutMessage(state.locked_until));
+        }
+        throw new HttpError(401, 'Email or password is incorrect.');
+      }
+      if (account.failed_login_attempts || account.locked_until) await pool.query('UPDATE users SET failed_login_attempts=0, locked_until=NULL WHERE id=$1', [account.id]);
+      const { password_hash, failed_login_attempts, locked_until, ...user } = account;
+      res.json({ user, token: signAccessToken(user.id, jwtSecret) });
     } catch (error) { next(error); }
   });
   app.get('/api/auth/me', auth, (req, res) => res.json(req.user));
@@ -58,7 +98,7 @@ export function createApp(pool, { jwtSecret = process.env.JWT_SECRET, adminBoots
       validateSearchFilters(req.query);
       const where = ['starts_at > NOW()']; const params = [];
       const add = (condition, value) => { params.push(value); where.push(condition.replace('?', `$${params.length}`)); };
-      if (q) { params.push(q); const ix = params.length; where.push(`(name ILIKE '%' || $${ix} || '%' OR venue ILIKE '%' || $${ix} || '%' OR category ILIKE '%' || $${ix} || '%')`); }
+      if (q) { params.push(escapeLike(q)); const ix = params.length; where.push(`(name ILIKE '%' || $${ix} || '%' OR venue ILIKE '%' || $${ix} || '%' OR category ILIKE '%' || $${ix} || '%')`); }
       if (category) add('category = ?', category);
       if (from) add('starts_at >= ?::timestamptz', from);
       if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) add("starts_at < (?::date + INTERVAL '1 day')", to);

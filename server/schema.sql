@@ -32,3 +32,6 @@ CREATE TABLE IF NOT EXISTS bookings (
 -- Preserve the booking record if an admin tries to delete its event.
 ALTER TABLE bookings DROP CONSTRAINT IF EXISTS bookings_event_id_fkey;
 ALTER TABLE bookings ADD CONSTRAINT bookings_event_id_fkey FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT;
+-- Account lockout state (see LOCKOUT_POLICY in security.js).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
