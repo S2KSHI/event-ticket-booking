@@ -88,6 +88,14 @@ it('only admins can create, update and delete events', async () => {
   assert.equal(removed.status, 204);
 });
 
+it('an admin can rename an event after most of its seats are booked', async () => {
+  const { body: event } = await createEvent();
+  await request(app).post(`/api/events/${event.id}/book`).set('Authorization', alice).send({ tickets: 8 });
+  const res = await request(app).put(`/api/events/${event.id}`).set('Authorization', admin).send({ ...event, name: 'Rock Night (moved indoors)', seatsAvailable: 2 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.seatsAvailable, 2);
+});
+
 it('rejects a duplicate event code on create and on update', async () => {
   await createEvent();
   const duplicate = await createEvent({ name: 'Copy' });

@@ -60,20 +60,17 @@ test('malformed JSON and invalid IDs return client errors', async () => {
   assert.equal(invalidId.status, 400);
 });
 
-test('admin event edits cannot reduce inventory below confirmed bookings', async () => {
+test('admins can edit a mostly booked event: seatsAvailable is the remaining seats, not capacity', async () => {
   const calls=[];
   const client={
-    async query(sql){calls.push(sql);if(sql==='SELECT id FROM events WHERE id=$1 FOR UPDATE')return{rowCount:1,rows:[{id:'1'}]};if(sql.startsWith('SELECT COALESCE'))return{rowCount:1,rows:[{tickets:4}]};return{rowCount:0,rows:[]};},
+    async query(sql){calls.push(sql);if(sql.startsWith('SELECT id FROM events'))return{rowCount:1,rows:[{id:'1'}]};if(sql.startsWith('SELECT COALESCE'))return{rowCount:1,rows:[{tickets:8}]};if(sql.startsWith('UPDATE events'))return{rowCount:1,rows:[{id:'1',name:'Show (fixed typo)',seatsAvailable:2}]};return{rowCount:0,rows:[]};},
     release(){}
   };
   const pool={query:async()=>({rows:[{id:'7',name:'Admin',email:'admin@example.com',role:'admin'}]}),connect:async()=>client};
   const app=createApp(pool,{jwtSecret:secret});
-  const token=signAccessToken('7',secret);
-  const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${token}`).send({code:'EV-1',name:'Show',venue:'Hall',category:'concert',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:3});
-  assert.equal(response.status,409);
-  assert.match(response.body.error,/4 confirmed tickets/);
-  assert.ok(calls.includes('ROLLBACK'));
-  assert.ok(!calls.some(sql=>sql.startsWith('UPDATE events')));
+  const response=await request(app).put('/api/events/1').set('Authorization',`Bearer ${signAccessToken('7',secret)}`).send({code:'EV-1',name:'Show (fixed typo)',venue:'Hall',category:'concert',startsAt:'2027-05-01T20:00:00.000Z',price:10,seatsAvailable:2});
+  assert.equal(response.status,200);
+  assert.ok(calls.includes('COMMIT'));
 });
 
 test('events with booking records cannot be deleted', async () => {
